@@ -164,7 +164,7 @@ harness は値をそのままプロバイダのファイルに書くため，認
 
 Claude Code はスキルディレクトリのプラグインをその場で読み込み，書き換えない．そのため，同期が実行中のエージェントと `~/.claude.json` を取り合うことはない．ツール名は `mcp__plugin_agent-harness_<server>__<tool>` になるので，権限ルールはこの接頭辞で書く．`mcp_servers.json` とソースの `codex/config.toml` の両方にある名前はエラーになる．harness が同期するファイルでは，宣言したサーバーが自分で追加した同名のサーバーを丸ごと置き換え，以後は harness の管理になる．自分のサーバーを残すには名前を変えること．
 
-Devin と Antigravity はサーバーを専用のファイルに持ち，`devin mcp add -s user` や Antigravity の MCP マネージャーもそこへ書く．インストールはこのファイルをプロバイダの設定の隣に生成し，`sync-config --provider <devin|antigravity> --file mcp-servers` が実際のファイルへマージする．Home Manager モジュールは activation でこの同期を実行する．同期が書いたサーバーは，Codex と同じく各ターゲットの隣の `.agent-harness-managed.json` に記録する．
+Devin と Antigravity はサーバーを専用のファイルに持ち，`devin mcp add -s user` や Antigravity の MCP マネージャーもそこへ書く．ホームへの `install` はこのファイルへ直接マージする．Home Manager では生成したファイルはストアに置かれ，activation で `sync-config --provider <devin|antigravity> --file mcp-servers` がマージする．どちらの場合も，harness が書いたサーバーは Codex と同じくファイルの隣の `.agent-harness-managed.json` に記録する．`install` はこの記録も配置するので，次の install や同期でソースから消したサーバーが削除される．
 
 Pi は MCP クライアントを持たず，agent-harness は Pi 用の MCP 拡張もインストールしないので，Pi にはサーバーを生成しない．dsh が MCP サーバーを使うには別パッケージの `@deepseek-ai/dsh-mcp-client` プラグインが必要で，各 dsh プロファイルが dsh に合うバージョンを自分でインストールする．agent-harness はこれをインストールしないので，dsh にも生成しない．[ADR-0033](docs/adr/0033_render_mcp_servers_from_one_declaration.md) を参照．
 

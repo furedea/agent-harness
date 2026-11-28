@@ -213,10 +213,11 @@ syncs, a declared server replaces one you added under the same name whole, and f
 harness owns it: rename your own server to keep it.
 
 Devin and Antigravity keep servers in a file of their own that `devin mcp add -s user` and the
-Antigravity MCP manager also write. Installation renders it next to the provider's config, and
-`sync-config --provider <devin|antigravity> --file mcp-servers` merges it into the real file; the
-Home Manager module runs that sync on activation. The servers a sync wrote are recorded in
-`.agent-harness-managed.json` next to each target, as for Codex.
+Antigravity MCP manager also write. `install` into the home merges the servers into that file. Under
+Home Manager the rendered file stays in the store, and activation merges it with
+`sync-config --provider <devin|antigravity> --file mcp-servers`. Either way, the servers the harness
+wrote are recorded in `.agent-harness-managed.json` next to the file, as for Codex, and `install`
+publishes that record too, so the next install or sync removes a server the source dropped.
 
 Pi has no MCP client of its own, and agent-harness installs no MCP extension for it, so Pi gets no
 servers. dsh reaches MCP servers only through the separate `@deepseek-ai/dsh-mcp-client` plugin,
