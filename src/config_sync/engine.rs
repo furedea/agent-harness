@@ -105,7 +105,7 @@ fn merge_documents(merge: &Merge<'_>, installed: Installed) -> Result<Synced> {
             Pass::new(merge.sync, generated, existing).knowing(known),
         ),
         (generated, existing) => bail!(
-            "the generated config is {:?} but the installed one is {:?}",
+            "failed to merge the configs: the generated one is {:?} but the installed one is {:?}",
             generated.format(),
             existing.format(),
         ),
@@ -152,13 +152,13 @@ fn replace_keys<T: ConfigTree>(
     match scope {
         KeyScope::Listed(keys) => keys
             .iter()
-            .filter(|key| pass.sync.key_owned(scope, key))
+            .filter(|key| pass.sync.owns_key(scope, key))
             .try_for_each(|key| replace_listed_key(key, when_absent, pass)),
         KeyScope::Every | KeyScope::EveryExcept(_) => pass
             .generated
             .entries()
             .into_iter()
-            .filter(|(key, _)| pass.sync.key_owned(scope, key))
+            .filter(|(key, _)| pass.sync.owns_key(scope, key))
             .try_for_each(|(key, value)| pass.existing.set(&[&key], value)),
     }
 }

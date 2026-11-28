@@ -103,7 +103,6 @@ fn hermes_keeps_servers_the_user_added_to_its_config() -> Result<()> {
     Ok(())
 }
 
-/// Syncs each rendered managed config into the installed `config.yaml` in turn.
 fn sync_hermes_config(installed: &str, rounds: [&str; 2]) -> Result<serde_norway::Value> {
     let sandbox = Sandbox::new("mcp-hermes")?;
     let target = sandbox.put("config.yaml", installed)?;

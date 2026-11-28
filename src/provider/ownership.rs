@@ -155,14 +155,17 @@ impl ConfigSync {
     pub(crate) fn sidecar_file(&self) -> Option<&'static str> {
         let declared = self.ownership.iter().find_map(|claim| match claim {
             Ownership::TrackedKeys { sidecar, .. } => Some(*sidecar),
-            _ => None,
+            Ownership::Keys { .. }
+            | Ownership::Entries { .. }
+            | Ownership::ListUnion { .. }
+            | Ownership::MappingEntries { .. } => None,
         });
         declared.or(self.mcp_servers.map(|_| SIDECAR))
     }
 
     /// Whether a [`Ownership::Keys`] claim of `scope` owns the top-level `key`: never the key that
     /// leads to the MCP servers, which the sync tracks on its own.
-    pub(crate) fn key_owned(&self, scope: KeyScope, key: &str) -> bool {
+    pub(crate) fn owns_key(&self, scope: KeyScope, key: &str) -> bool {
         scope.owns(key) && self.mcp_servers.and_then(|mcp| mcp.path.first()) != Some(&key)
     }
 
