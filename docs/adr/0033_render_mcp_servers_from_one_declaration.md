@@ -66,6 +66,11 @@ wrapper.
     is removed and one the user or the agent's CLI added stays, and no key claim of the same file
     replaces it. Nothing else names the path, so rendering, tracking, and the key claims cannot
     disagree.
+- The provider spec's `mcp_outside_config` holds only destinations outside the config: the Claude
+    plugin and a file of its own. `ProviderSpec::mcp_destination` derives each provider's one
+    destination (not rendered, plugin, config, or own file) from that field and the config's
+    declaration, so the registry still answers where every provider reads its servers without a
+    second declaration.
 - Codex and Hermes: the config the harness already syncs declares `mcp_servers`. A name declared
     in both `mcp_servers.json` and the source `codex/config.toml` is an error.
 - Devin and Antigravity: the provider's own MCP file is a second `ConfigSpec` of the provider,
