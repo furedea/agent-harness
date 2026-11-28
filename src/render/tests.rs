@@ -479,3 +479,5 @@ fn install_leaves_home_paths_to_the_sync_when_the_prefix_is_not_the_home() -> Re
     crate::shell::fixtures::remove_dir_all(root)?;
     Ok(())
 }
+
+mod mcp;

@@ -208,8 +208,9 @@ fn managed_directories(spec: &ProviderSpec) -> impl Iterator<Item = &'static str
         .chain(spec.skill.map(|skill| skill.destination))
 }
 
-/// Files published individually: rendered files first, then bridge assets outside a directory.
-fn managed_files(spec: &ProviderSpec) -> impl Iterator<Item = &'static str> {
+/// Files published individually: rendered files first, then bridge assets outside a directory,
+/// then the sidecars of the configs rendering merges into, so the next install knows what it wrote.
+fn managed_files(spec: &ProviderSpec) -> impl Iterator<Item = PathBuf> {
     let loose_assets = spec
         .hook
         .bridge
@@ -219,7 +220,22 @@ fn managed_files(spec: &ProviderSpec) -> impl Iterator<Item = &'static str> {
         .into_iter()
         .flatten()
         .map(|asset| asset.destination);
-    rendered_files(spec).chain(loose_assets)
+    rendered_files(spec)
+        .chain(loose_assets)
+        .map(PathBuf::from)
+        .chain(merged_sidecars(spec))
+}
+
+fn merged_sidecars(spec: &ProviderSpec) -> impl Iterator<Item = PathBuf> {
+    spec.synced_files()
+        .filter(|(config, _)| config.rendered.merges_into_installed())
+        .filter_map(|(config, path)| {
+            let sidecar = config.sync.sidecar_file()?;
+            Some(crate::config_sync::installed::sidecar_path(
+                Path::new(path),
+                sidecar,
+            ))
+        })
 }
 
 fn rendered_files(spec: &ProviderSpec) -> impl Iterator<Item = &'static str> {

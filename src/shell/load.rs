@@ -147,9 +147,9 @@ fn missing_required_files(root: &Path) -> Vec<&'static str> {
 
 /// The configs `providers` merge into, as they are installed under `prefix`.
 ///
-/// A config that cannot be parsed is an error here, at the boundary. The sidecar is left unread:
-/// installation has always merged into the config alone, and the sidecar it would write sits in the
-/// staging directory, which is never published.
+/// A config that cannot be parsed is an error here, at the boundary. Its sidecar is read too, so
+/// the merge removes what an earlier install wrote and the source dropped; installation publishes
+/// the sidecar it writes.
 ///
 /// # Errors
 ///
@@ -162,7 +162,7 @@ pub(crate) fn load_installed(
     for (config, relative) in merged_configs(providers) {
         installed.insert(
             relative,
-            read_unsynced_config(&config, &prefix.join(relative))?,
+            read_installed_config(&config, &prefix.join(relative))?,
         );
     }
     Ok(installed)
@@ -174,15 +174,6 @@ fn merged_configs(providers: &[ProviderSpec]) -> impl Iterator<Item = (ConfigSpe
         .iter()
         .flat_map(ProviderSpec::synced_files)
         .filter(|(config, _)| merges_installed(config))
-}
-
-fn read_unsynced_config(config: &ConfigSpec, path: &Path) -> Result<Installed> {
-    let text = read_text_if_present(path)?;
-    let text = InstalledText {
-        config: text.as_deref(),
-        sidecar: None,
-    };
-    Installed::parse(&config.sync, path, text)
 }
 
 fn merges_installed(config: &ConfigSpec) -> bool {

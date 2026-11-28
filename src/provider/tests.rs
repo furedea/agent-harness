@@ -158,10 +158,12 @@ fn registry_derivation_preserves_install_order() {
             ".codex/hooks.json",
             ".codex/config.toml",
             ".codex/rules/default.rules",
+            ".codex/.agent-harness-managed.json",
             ".claude/CLAUDE.md",
             ".claude/settings.json",
             ".config/devin/config.json",
             ".config/devin/mcp_config.json",
+            ".config/devin/.agent-harness-managed.json",
             ".hermes/hooks.json",
             ".hermes/managed-config.yaml",
             ".pi/agent/AGENTS.md",
@@ -174,6 +176,7 @@ fn registry_derivation_preserves_install_order() {
             ".gemini/config/hooks.json",
             ".gemini/antigravity-cli/settings.json",
             ".gemini/config/mcp_config.json",
+            ".gemini/config/.agent-harness-managed.json",
         ]
         .map(PathBuf::from)
     );
