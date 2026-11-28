@@ -18,8 +18,8 @@ use crate::{
     },
     layout::SourceLayout,
     provider::spec::{
-        CommandRuleSpec, ConfigSpec, ConfigSync, HookRegistration, McpEntry, McpMapping, McpSpec,
-        ProviderId, ProviderSpec, RenderedConfig, SkillSource, SkillSpec,
+        CommandRuleSpec, ConfigSpec, ConfigSync, HookRegistration, McpDestination, McpEntry,
+        McpMapping, ProviderId, ProviderSpec, RenderedConfig, SkillSource, SkillSpec,
     },
     render::Provider,
     source_model::Source,
@@ -319,11 +319,13 @@ fn add_mcp_plugin(
     directory: SkillsDirectory<'_>,
     skills: FileOp,
 ) -> Result<FileOp> {
-    match directory.provider.mcp {
-        Some(McpSpec::SkillsDirectoryPlugin { directory: plugin }) => {
+    match directory.provider.mcp_destination() {
+        McpDestination::SkillsDirectoryPlugin { directory: plugin } => {
             with_mcp_plugin(source, skills, &directory.path.join(plugin))
         }
-        Some(McpSpec::ConfigFile(_)) | None => Ok(skills),
+        McpDestination::NotRendered
+        | McpDestination::Config(_)
+        | McpDestination::OwnFile { .. } => Ok(skills),
     }
 }
 

@@ -225,16 +225,61 @@ pub(crate) struct ConfigSpec {
     pub(crate) directories: &'static [SyncedDirectory],
 }
 
-/// Where a provider reads the MCP servers the source declares, when it is not its config: servers
-/// in the config are declared by its sync's [`ConfigSync::mcp_servers`].
+/// Where a provider reads the MCP servers the source declares when that is outside its config.
+/// Servers inside the config are declared by its sync's [`ConfigSync::mcp_servers`] instead;
+/// [`ProviderSpec::mcp_destination`] tells every provider's destination from both.
 #[derive(Clone, Copy, Debug)]
-pub(crate) enum McpSpec {
+pub(crate) enum McpOutsideConfig {
     /// A plugin of its own in this directory of the skills destination, which the provider loads
     /// in place and never writes to, so no sync races the provider for it.
     SkillsDirectoryPlugin { directory: &'static str },
-    /// A file of its own that the provider's CLI also writes, synced like a second config, made by
-    /// [`ConfigSpec::mcp_server_file`].
-    ConfigFile(ConfigSpec),
+    /// A JSON file of its own at `path` that the provider's CLI also writes, synced like a second
+    /// config ([`ConfigSpec::mcp_server_file`]), with remote servers in the form `entry`.
+    OwnFile { path: &'static str, entry: McpEntry },
+}
+
+impl McpOutsideConfig {
+    fn destination(self) -> McpDestination {
+        match self {
+            Self::SkillsDirectoryPlugin { directory } => McpDestination::plugin(directory),
+            Self::OwnFile { path, entry } => McpDestination::OwnFile {
+                config: ConfigSpec::mcp_server_file(path, entry),
+                path,
+            },
+        }
+    }
+}
+
+/// Where a provider reads the MCP servers the source declares.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum McpDestination {
+    /// The harness renders the provider no servers.
+    NotRendered,
+    SkillsDirectoryPlugin {
+        directory: &'static str,
+    },
+    /// The mapping its config's sync declares.
+    Config(McpMapping),
+    /// A file of its own at `path`.
+    OwnFile {
+        config: ConfigSpec,
+        path: &'static str,
+    },
+}
+
+impl McpDestination {
+    const fn plugin(directory: &'static str) -> Self {
+        Self::SkillsDirectoryPlugin { directory }
+    }
+
+    /// The mapping that holds the servers in a synced file, and the form of each.
+    pub(crate) fn mapping(self) -> Option<McpMapping> {
+        match self {
+            Self::Config(mapping) => Some(mapping),
+            Self::OwnFile { config, .. } => config.sync.mcp_servers,
+            Self::NotRendered | Self::SkillsDirectoryPlugin { .. } => None,
+        }
+    }
 }
 
 /// Which of a provider's synced files a sync updates.
@@ -257,7 +302,9 @@ pub(crate) struct ProviderSpec {
     pub(crate) instructions: Option<&'static str>,
     pub(crate) command_rule: Option<CommandRuleSpec>,
     pub(crate) config: Option<ConfigSpec>,
-    pub(crate) mcp: Option<McpSpec>,
+    /// MCP servers outside the provider's config; `None` when they are in the config or the
+    /// provider gets none, as [`ProviderSpec::mcp_destination`] tells.
+    pub(crate) mcp_outside_config: Option<McpOutsideConfig>,
     /// Files an earlier release installed and that installation now removes.
     pub(crate) retired_files: &'static [&'static str],
 }
@@ -316,15 +363,21 @@ impl ProviderSpec {
         }
     }
 
+    /// Where the provider reads the MCP servers, from wherever it is declared.
+    pub(crate) fn mcp_destination(&self) -> McpDestination {
+        self.mcp_outside_config
+            .map(McpOutsideConfig::destination)
+            .or_else(|| self.mcp_mapping().map(McpDestination::Config))
+            .unwrap_or(McpDestination::NotRendered)
+    }
+
     /// The provider's own MCP server file with its path, when it has one.
     pub(crate) fn mcp_file(&self) -> Option<(ConfigSpec, &'static str)> {
-        let config = match self.mcp? {
-            McpSpec::ConfigFile(config) => config,
-            McpSpec::SkillsDirectoryPlugin { .. } => return None,
-        };
-        match config.location {
-            ConfigLocation::File(path) => Some((config, path)),
-            ConfigLocation::SameAsHookRegistration | ConfigLocation::BundleDirectory(_) => None,
+        match self.mcp_destination() {
+            McpDestination::OwnFile { config, path } => Some((config, path)),
+            McpDestination::NotRendered
+            | McpDestination::SkillsDirectoryPlugin { .. }
+            | McpDestination::Config(_) => None,
         }
     }
 

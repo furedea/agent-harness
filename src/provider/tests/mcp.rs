@@ -3,21 +3,24 @@ use std::path::{Path, PathBuf};
 use anyhow::Result;
 
 use super::super::spec::{
-    McpEntry, McpSpec, PROVIDERS, ProviderId, ProviderSpec, RenderedConfig, WhenMissing,
+    McpDestination, McpEntry, PROVIDERS, ProviderId, ProviderSpec, RenderedConfig, WhenMissing,
 };
 use crate::shell::fixtures::load_source;
 
 #[test]
 fn an_mcp_plugin_lives_in_a_skills_directory_the_provider_renders() {
-    let with_plugin = PROVIDERS
-        .iter()
-        .filter(|spec| matches!(spec.mcp, Some(McpSpec::SkillsDirectoryPlugin { .. })));
+    let with_plugin = PROVIDERS.iter().filter(|spec| {
+        matches!(
+            spec.mcp_destination(),
+            McpDestination::SkillsDirectoryPlugin { .. }
+        )
+    });
     for spec in with_plugin {
         assert!(spec.skill.is_some(), "{} has no skills directory", spec.key);
     }
     assert!(matches!(
-        ProviderId::Claude.spec().mcp,
-        Some(McpSpec::SkillsDirectoryPlugin { .. })
+        ProviderId::Claude.spec().mcp_destination(),
+        McpDestination::SkillsDirectoryPlugin { .. }
     ));
 }
 
@@ -73,25 +76,50 @@ fn a_skill_named_like_the_mcp_plugin_is_rejected() {
 }
 
 #[test]
-fn every_provider_with_an_mcp_client_the_harness_can_reach_gets_the_servers() {
-    let rendered: Vec<_> = PROVIDERS
+fn every_provider_states_where_it_reads_the_mcp_servers() {
+    let destinations: Vec<_> = PROVIDERS
         .iter()
-        .filter(|spec| spec.mcp.is_some() || spec.mcp_mapping().is_some())
-        .map(|spec| spec.id)
+        .map(|spec| (spec.id, destination_kind(spec.mcp_destination())))
         .collect();
 
     // Pi has no MCP client, and dsh reaches servers only through a plugin the harness does not
     // install.
     assert_eq!(
-        rendered,
+        destinations,
         [
-            ProviderId::Codex,
-            ProviderId::Claude,
-            ProviderId::Devin,
-            ProviderId::Hermes,
-            ProviderId::Antigravity,
+            (ProviderId::Codex, "config"),
+            (ProviderId::Claude, "skills directory plugin"),
+            (ProviderId::Devin, "own file"),
+            (ProviderId::Hermes, "config"),
+            (ProviderId::Pi, "not rendered"),
+            (ProviderId::Dsh, "not rendered"),
+            (ProviderId::Antigravity, "own file"),
         ]
     );
+}
+
+fn destination_kind(destination: McpDestination) -> &'static str {
+    match destination {
+        McpDestination::NotRendered => "not rendered",
+        McpDestination::SkillsDirectoryPlugin { .. } => "skills directory plugin",
+        McpDestination::Config(_) => "config",
+        McpDestination::OwnFile { .. } => "own file",
+    }
+}
+
+#[test]
+fn servers_outside_the_config_leave_the_config_without_them() {
+    for spec in PROVIDERS
+        .iter()
+        .filter(|spec| spec.mcp_outside_config.is_some())
+    {
+        assert_eq!(
+            spec.mcp_mapping(),
+            None,
+            "{} names two destinations",
+            spec.key
+        );
+    }
 }
 
 #[test]
@@ -122,13 +150,7 @@ fn no_two_synced_files_in_one_directory_share_a_sidecar() {
 
 #[test]
 fn each_provider_reads_a_remote_server_in_its_own_form() {
-    let entry = |id: ProviderId| {
-        let spec = id.spec();
-        let own_file = spec
-            .mcp_file()
-            .and_then(|(config, _)| config.sync.mcp_servers);
-        spec.mcp_mapping().or(own_file).map(|mapping| mapping.entry)
-    };
+    let entry = |id: ProviderId| id.spec().mcp_destination().mapping().map(|m| m.entry);
 
     assert_eq!(entry(ProviderId::Codex), Some(McpEntry::Url));
     assert_eq!(entry(ProviderId::Hermes), Some(McpEntry::Url));
