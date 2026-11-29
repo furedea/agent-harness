@@ -228,11 +228,11 @@ fn managed_files(spec: &ProviderSpec) -> impl Iterator<Item = PathBuf> {
 
 fn merged_sidecars(spec: &ProviderSpec) -> impl Iterator<Item = PathBuf> {
     spec.synced_files()
-        .filter(|(config, _)| config.rendered.merges_into_installed())
-        .filter_map(|(config, path)| {
-            let sidecar = config.sync.sidecar_file()?;
+        .filter(|file| file.config.rendered.merges_into_installed())
+        .filter_map(|file| {
+            let sidecar = file.sidecar()?;
             Some(crate::config_sync::installed::sidecar_path(
-                Path::new(path),
+                Path::new(file.path),
                 sidecar,
             ))
         })

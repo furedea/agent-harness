@@ -6,14 +6,13 @@ use serde_json::{Value, json};
 use super::*;
 use crate::config_sync::codec::Role;
 use crate::config_sync::installed::InstalledText;
-use crate::provider::ownership::{ConfigFormat, McpEntry, McpMapping, SIDECAR};
+use crate::provider::ownership::{ConfigFormat, SIDECAR};
 
 const fn sync(format: ConfigFormat, ownership: &'static [Ownership]) -> ConfigSync {
     ConfigSync {
         format,
         ownership,
         when_missing: WhenMissing::Create,
-        mcp_servers: None,
         home_command_lists: &[],
         home_rule_lists: &[],
     }
@@ -298,7 +297,6 @@ fn home_command_lists_expand_a_leading_home_prefix_only_when_asked() -> Result<(
         format: ConfigFormat::Json,
         ownership: &[keys(KeyScope::Every, WhenAbsent::Keep)],
         when_missing: WhenMissing::Create,
-        mcp_servers: None,
         home_command_lists: &[&["sandbox", "commands"]],
         home_rule_lists: &[],
     };
@@ -331,7 +329,6 @@ fn home_rule_lists_expand_the_home_prefix_of_a_rule_argument_only_when_asked() -
         format: ConfigFormat::Json,
         ownership: &[keys(KeyScope::Every, WhenAbsent::Keep)],
         when_missing: WhenMissing::Create,
-        mcp_servers: None,
         home_command_lists: &[],
         home_rule_lists: &[&["permissions", "deny"]],
     };
@@ -426,38 +423,32 @@ fn configs_of_different_formats_cannot_be_merged() -> Result<()> {
     Ok(())
 }
 
-/// Every key of the rendered config is the harness's, but the servers in it are tracked.
-const HOLDS_SERVERS: ConfigSync = ConfigSync {
-    mcp_servers: Some(McpMapping {
-        path: &["servers"],
-        entry: McpEntry::Url,
-    }),
-    ..EVERY_KEY
-};
-
 #[test]
 fn the_mcp_servers_a_config_holds_are_tracked_and_left_out_of_its_key_claims() -> Result<()> {
-    let first = run(
-        &HOLDS_SERVERS,
+    let first_generated = ConfigDocument::parse(
+        ConfigFormat::Json,
         r#"{"model": "m", "servers": {"docs": {}, "github": {}}}"#,
-        Some(r#"{"servers": {"mine": {}}}"#),
+        Role::Generated,
     )?;
+    let first_installed = parse_installed(&EVERY_KEY, Some(r#"{"servers": {"mine": {}}}"#), None)?;
+    let first = holding_servers(&first_generated).apply(first_installed)?;
     let generated = ConfigDocument::parse(
         ConfigFormat::Json,
         r#"{"model": "m", "servers": {"github": {"args": []}}}"#,
         Role::Generated,
     )?;
-    let installed = parse_installed(
-        &HOLDS_SERVERS,
-        Some(&first.config),
-        first.sidecar.as_deref(),
-    )?;
-    let second = Merge::new(&HOLDS_SERVERS, &generated).apply(installed)?;
+    let installed = parse_installed(&EVERY_KEY, Some(&first.config), first.sidecar.as_deref())?;
+    let second = holding_servers(&generated).apply(installed)?;
 
     assert_eq!(
         json_of(&second),
         json!({"model": "m", "servers": {"mine": {}, "github": {"args": []}}})
     );
-    assert_eq!(HOLDS_SERVERS.sidecar_file(), Some(SIDECAR));
+    assert_eq!(second.sidecar_file, Some(SIDECAR));
     Ok(())
+}
+
+/// A merge where every key of the rendered config is the harness's but the servers are tracked.
+fn holding_servers(generated: &ConfigDocument) -> Merge<'_> {
+    Merge::new(&EVERY_KEY, generated).holding_mcp_servers(Some(&["servers"]))
 }

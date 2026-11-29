@@ -32,7 +32,7 @@ use crate::{
     },
     layout::SourceLayout,
     manifest::Manifest,
-    provider::spec::{ConfigSpec, ProviderSpec, RenderedConfig},
+    provider::spec::{ConfigSpec, ProviderSpec, RenderedConfig, SIDECAR},
     source_model::{Source, SourceDir},
 };
 
@@ -173,7 +173,8 @@ fn merged_configs(providers: &[ProviderSpec]) -> impl Iterator<Item = (ConfigSpe
     providers
         .iter()
         .flat_map(ProviderSpec::synced_files)
-        .filter(|(config, _)| merges_installed(config))
+        .filter(|file| merges_installed(&file.config))
+        .map(|file| (file.config, file.path))
 }
 
 fn merges_installed(config: &ConfigSpec) -> bool {
@@ -197,11 +198,9 @@ pub(crate) fn read_generated_config(config: &ConfigSpec, path: &Path) -> Result<
 /// Returns an error naming `path` when it exists and cannot be parsed.
 pub(crate) fn read_installed_config(config: &ConfigSpec, path: &Path) -> Result<Installed> {
     let config_text = read_text_if_present(path)?;
-    let sidecar_text = config
-        .sync
-        .sidecar_file()
-        .map(|file| crate::config_sync::installed::sidecar_path(path, file))
-        .and_then(|path| read_text_if_present(&path).ok().flatten());
+    // Every sidecar has the one name, and a sync without a tracking claim ignores what it reads.
+    let sidecar = crate::config_sync::installed::sidecar_path(path, SIDECAR);
+    let sidecar_text = read_text_if_present(&sidecar).ok().flatten();
     Installed::parse(
         &config.sync,
         path,

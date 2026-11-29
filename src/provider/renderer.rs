@@ -18,8 +18,9 @@ use crate::{
     },
     layout::SourceLayout,
     provider::spec::{
-        CommandRuleSpec, ConfigSpec, ConfigSync, HookRegistration, McpDestination, McpEntry,
-        McpMapping, ProviderId, ProviderSpec, RenderedConfig, SkillSource, SkillSpec,
+        CommandRuleSpec, ConfigSpec, ConfigSync, HookRegistration, McpEntry, McpMapping,
+        McpRegistration, ProviderId, ProviderSpec, RenderedConfig, SkillSource, SkillSpec,
+        SyncedFile,
     },
     render::Provider,
     source_model::Source,
@@ -85,6 +86,7 @@ impl ProviderRenderer<'_> {
                 sync: &config.sync,
                 relative: spec.hook.registration.path(),
                 path,
+                mcp_servers: spec.mcp_servers_in(SyncedFile::Config).map(|mcp| mcp.path),
             }),
             None => claude_config::settings_op_for_runtime(self.context, path),
         }
@@ -95,7 +97,9 @@ impl ProviderRenderer<'_> {
         let text = serde_json::to_string_pretty(&settings)? + "\n";
         let generated = parse_generated(target.sync, target.path, &text)?;
         let installed = self.installed.get(target.relative);
-        let merged = Merge::new(target.sync, &generated).apply(installed)?;
+        let merged = Merge::new(target.sync, &generated)
+            .holding_mcp_servers(target.mcp_servers)
+            .apply(installed)?;
         Ok(FileOp::write(target.path, merged.config))
     }
 
@@ -131,14 +135,22 @@ impl ProviderRenderer<'_> {
 
     fn write_config(&self, spec: &ProviderSpec) -> Result<Vec<FileOp>> {
         match spec.config.zip(spec.config_file()) {
-            Some((config, relative)) => self.write_config_file(ConfigFile { config, relative }),
+            Some((config, relative)) => self.write_config_file(ConfigFile {
+                config,
+                relative,
+                mcp: spec.mcp_servers_in(SyncedFile::Config),
+            }),
             None => Ok(Vec::new()),
         }
     }
 
     fn write_mcp_file(&self, spec: &ProviderSpec) -> Result<Vec<FileOp>> {
-        match spec.mcp_file() {
-            Some((config, relative)) => self.write_config_file(ConfigFile { config, relative }),
+        match spec.synced(SyncedFile::McpServers) {
+            Some(file) => self.write_config_file(ConfigFile {
+                config: file.config,
+                relative: file.path,
+                mcp: file.mcp,
+            }),
             None => Ok(Vec::new()),
         }
     }
@@ -148,6 +160,7 @@ impl ProviderRenderer<'_> {
             sync: &file.config.sync,
             relative: file.relative,
             path: &self.out.join(file.relative),
+            mcp_servers: file.mcp.map(|mcp| mcp.path),
         };
         match file.config.rendered {
             // The hook registration or the bridge directory, rendered with them.
@@ -156,7 +169,7 @@ impl ProviderRenderer<'_> {
             RenderedConfig::SourceFile(relative) => self.merge_source_file(target, relative),
             RenderedConfig::SourceTomlWithGuardedFilesystem => self.merge_guarded_toml(target),
             RenderedConfig::SourceJsonWithToolPermissions(p) => self.merge_tool_rules(target, p),
-            RenderedConfig::McpServers => self.merge_mcp_servers(target),
+            RenderedConfig::McpServers => self.merge_mcp_servers(target, file.mcp),
         }
     }
 
@@ -164,7 +177,7 @@ impl ProviderRenderer<'_> {
     fn write_fixed(&self, file: ConfigFile, content: &str) -> Result<Vec<FileOp>> {
         let path = self.out.join(file.relative);
         let sync = &file.config.sync;
-        let text = match sync.mcp_servers.filter(|_| !self.mcp_servers().is_empty()) {
+        let text = match file.mcp.filter(|_| !self.mcp_servers().is_empty()) {
             Some(mcp) => self.with_mcp_servers(parse_generated(sync, &path, content)?, mcp)?,
             None => content.to_owned(),
         };
@@ -176,11 +189,12 @@ impl ProviderRenderer<'_> {
         document.render()
     }
 
-    fn merge_mcp_servers(&self, target: InstalledConfig<'_>) -> Result<Vec<FileOp>> {
-        let mcp = target
-            .sync
-            .mcp_servers
-            .with_context(|| no_mcp_place(target.relative))?;
+    fn merge_mcp_servers(
+        &self,
+        target: InstalledConfig<'_>,
+        mcp: Option<McpMapping>,
+    ) -> Result<Vec<FileOp>> {
+        let mcp = mcp.with_context(|| no_mcp_place(target.relative))?;
         let mut generated = ConfigDocument::blank(target.sync.format);
         self.set_mcp_servers(&mut generated, mcp)?;
         self.merge_into_installed(target, &generated)
@@ -250,9 +264,10 @@ impl ProviderRenderer<'_> {
         target: InstalledConfig<'_>,
         generated: &ConfigDocument,
     ) -> Result<Vec<FileOp>> {
-        self.merging(Merge::new(target.sync, generated))
+        let merge = Merge::new(target.sync, generated).holding_mcp_servers(target.mcp_servers);
+        self.merging(merge)
             .apply(self.installed.get(target.relative))?
-            .into_ops(target.sync, target.path)
+            .into_ops(target.path)
     }
 }
 
@@ -319,13 +334,11 @@ fn add_mcp_plugin(
     directory: SkillsDirectory<'_>,
     skills: FileOp,
 ) -> Result<FileOp> {
-    match directory.provider.mcp_destination() {
-        McpDestination::SkillsDirectoryPlugin { directory: plugin } => {
+    match directory.provider.mcp.map(|mcp| mcp.registration) {
+        Some(McpRegistration::SkillsDirectoryPlugin { directory: plugin }) => {
             with_mcp_plugin(source, skills, &directory.path.join(plugin))
         }
-        McpDestination::NotRendered
-        | McpDestination::Config(_)
-        | McpDestination::OwnFile { .. } => Ok(skills),
+        Some(McpRegistration::InConfig { .. } | McpRegistration::File { .. }) | None => Ok(skills),
     }
 }
 
@@ -381,6 +394,8 @@ struct ConfigFile {
     config: ConfigSpec,
     /// The registry's path of the file.
     relative: &'static str,
+    /// Where the file holds the MCP servers, when it does.
+    mcp: Option<McpMapping>,
 }
 
 /// A mutable config in the output, which rendering merges the generated config into.
@@ -391,4 +406,6 @@ struct InstalledConfig<'a> {
     relative: &'a str,
     /// The config in the output.
     path: &'a Path,
+    /// The key path of the MCP servers the config holds.
+    mcp_servers: Option<&'static [&'static str]>,
 }

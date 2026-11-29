@@ -12,7 +12,7 @@ use crate::{
         mcp_servers::McpServers,
     },
     layout::SourceLayout,
-    provider::spec::ProviderId,
+    provider::spec::{McpSpec, ProviderId},
     source_model::{HookBundle, Source},
 };
 
@@ -54,7 +54,7 @@ fn add_mcp_servers(document: &mut DocumentMut, servers: &McpServers) -> Result<(
     if servers.is_empty() {
         return Ok(());
     }
-    let Some(entry) = ProviderId::Codex.spec().mcp_entry() else {
+    let Some(McpSpec { entry, .. }) = ProviderId::Codex.spec().mcp else {
         bail!("failed to add MCP servers to the Codex config: the Codex spec declares no mapping");
     };
     let Item::Table(generated) = servers.toml_table(entry)? else {

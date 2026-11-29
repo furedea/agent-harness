@@ -4,7 +4,7 @@
 use super::spec::{
     Asset, Bridge, BundleCapture, CommandRuleSpec, ConfigFormat, ConfigLocation, ConfigSpec,
     ConfigSync, EntryMatch, HookFormat, HookRegistration, HookSection, HookSpec, KeyScope,
-    McpEntry, McpMapping, McpOutsideConfig, Ownership, ProviderId, ProviderSpec, RenderedConfig,
+    McpEntry, McpRegistration, McpSpec, Ownership, ProviderId, ProviderSpec, RenderedConfig,
     SIDECAR, SkillSource, SkillSpec, SyncedDirectory, WhenAbsent, WhenMissing,
 };
 
@@ -97,17 +97,18 @@ const CODEX: ProviderSpec = ProviderSpec {
                 },
             ],
             when_missing: WhenMissing::Create,
-            mcp_servers: Some(McpMapping {
-                path: &["mcp_servers"],
-                entry: McpEntry::Url,
-            }),
             home_command_lists: &[],
             home_rule_lists: &[],
         },
         directories: &[],
     }),
-    // The config holds the servers (`mcp_servers` above); `codex mcp add` writes there too.
-    mcp_outside_config: None,
+    // `codex mcp add` writes the servers into the config too.
+    mcp: Some(McpSpec {
+        registration: McpRegistration::InConfig {
+            servers: &["mcp_servers"],
+        },
+        entry: McpEntry::Url,
+    }),
     retired_files: &[],
 };
 
@@ -154,7 +155,6 @@ const CLAUDE: ProviderSpec = ProviderSpec {
                 when_absent: WhenAbsent::Keep,
             }],
             when_missing: WhenMissing::Create,
-            mcp_servers: None,
             home_command_lists: &[&["sandbox", "excludedCommands"]],
             home_rule_lists: &[],
         },
@@ -163,8 +163,11 @@ const CLAUDE: ProviderSpec = ProviderSpec {
             destination: ".claude/statusline",
         }],
     }),
-    mcp_outside_config: Some(McpOutsideConfig::SkillsDirectoryPlugin {
-        directory: "agent-harness",
+    mcp: Some(McpSpec {
+        registration: McpRegistration::SkillsDirectoryPlugin {
+            directory: "agent-harness",
+        },
+        entry: McpEntry::TypedUrl,
     }),
     retired_files: &[],
 };
@@ -209,15 +212,17 @@ const DEVIN: ProviderSpec = ProviderSpec {
                 },
             ],
             when_missing: WhenMissing::Create,
-            mcp_servers: None,
             home_command_lists: &[],
             home_rule_lists: &[],
         },
         directories: &[],
     }),
     // `devin mcp add -s user` writes this file too.
-    mcp_outside_config: Some(McpOutsideConfig::OwnFile {
-        path: ".config/devin/mcp_config.json",
+    mcp: Some(McpSpec {
+        registration: McpRegistration::File {
+            path: ".config/devin/mcp_config.json",
+            servers: &["mcpServers"],
+        },
         entry: McpEntry::UrlWithTransport,
     }),
     retired_files: &[],
@@ -268,17 +273,17 @@ const HERMES: ProviderSpec = ProviderSpec {
                 },
             ],
             when_missing: WhenMissing::Create,
-            mcp_servers: Some(McpMapping {
-                path: &["mcp_servers"],
-                entry: McpEntry::Url,
-            }),
             home_command_lists: &[],
             home_rule_lists: &[],
         },
         directories: &[],
     }),
-    // The config holds the servers (`mcp_servers` above).
-    mcp_outside_config: None,
+    mcp: Some(McpSpec {
+        registration: McpRegistration::InConfig {
+            servers: &["mcp_servers"],
+        },
+        entry: McpEntry::Url,
+    }),
     retired_files: &[],
 };
 
@@ -323,15 +328,13 @@ const PI: ProviderSpec = ProviderSpec {
                 when_absent: WhenAbsent::Keep,
             }],
             when_missing: WhenMissing::Create,
-            mcp_servers: None,
             home_command_lists: &[],
             home_rule_lists: &[],
         },
         directories: &[],
     }),
-    // No servers anywhere (the config's `mcp_servers` is `None` too): Pi has no MCP client, and an
-    // MCP extension is not part of what the harness installs.
-    mcp_outside_config: None,
+    // Pi has no MCP client, and an MCP extension is not part of what the harness installs.
+    mcp: None,
     // Earlier releases installed an srt sandbox extension here (ADR-0032).
     retired_files: &[
         ".pi/agent/extensions/sandbox/file_operations.mjs",
@@ -392,15 +395,14 @@ const DSH: ProviderSpec = ProviderSpec {
             ],
             // The profile is the user's, and dsh creates it on its first run.
             when_missing: WhenMissing::Skip,
-            mcp_servers: None,
             home_command_lists: &[],
             home_rule_lists: &[],
         },
         directories: &[],
     }),
-    // No servers anywhere (the config's `mcp_servers` is `None` too): dsh reaches MCP servers only
-    // through a separate client plugin that the profile must install, which the harness does not.
-    mcp_outside_config: None,
+    // dsh reaches MCP servers only through a separate client plugin that the profile must install,
+    // which the harness does not.
+    mcp: None,
     retired_files: &[],
 };
 
@@ -448,7 +450,6 @@ const ANTIGRAVITY: ProviderSpec = ProviderSpec {
             ],
             when_missing: WhenMissing::Create,
             // `agy` reads absolute paths only, so the sync expands the home prefix.
-            mcp_servers: None,
             home_command_lists: &[],
             home_rule_lists: &[
                 &["permissions", "allow"],
@@ -459,8 +460,11 @@ const ANTIGRAVITY: ProviderSpec = ProviderSpec {
         directories: &[],
     }),
     // The editor, app, and `agy` share this file, which the MCP manager also writes.
-    mcp_outside_config: Some(McpOutsideConfig::OwnFile {
-        path: ".gemini/config/mcp_config.json",
+    mcp: Some(McpSpec {
+        registration: McpRegistration::File {
+            path: ".gemini/config/mcp_config.json",
+            servers: &["mcpServers"],
+        },
         entry: McpEntry::ServerUrl,
     }),
     retired_files: &[],
