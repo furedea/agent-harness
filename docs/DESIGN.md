@@ -78,7 +78,7 @@ agent breaks in predictable ways:
 - Decision: declare all six providers (Claude, Codex, Devin, Hermes, pi, and dsh) in
     `ProviderSpec`, with Data / Functions / Capabilities boundaries. Every field is one of six
     concepts most providers share: hook (`HookSpec`: scripts, registration, bridge files), skill,
-    instructions, command rule, config (`ConfigSpec`: path, how it is rendered, and the `ConfigSync` ownership declaration), and MCP servers (`mcp_outside_config`: a plugin in the skills directory or a file of its own synced as a second `ConfigSpec`; a config that holds the servers declares where in its `ConfigSync`, and `ProviderSpec::mcp_destination` names every provider's destination, including none, from the two). Every
+    instructions, command rule, config (`ConfigSpec`: path, how it is rendered, and the `ConfigSync` ownership declaration), and MCP servers (`McpSpec`, shaped like `HookSpec`: a registration in the config, in a file of its own synced as a second `ConfigSpec`, or as a plugin in the skills directory, plus the form of a remote server; `None` renders no servers). Every
     provider has hooks; the other concepts are an `Option`. A provider difference is an enum
     variant, not a field only that provider has.
 - Reason: shared paths, asset destinations, and `ConfigSync` declarations prevent parallel lists

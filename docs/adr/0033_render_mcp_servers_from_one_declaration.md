@@ -29,8 +29,10 @@ and what happens to servers the user added through the agent?
 - Declaration: a source file, a Nix option, or a source file the Nix option can override.
 - Devin and Antigravity files: leave them to a later change, or sync each as a second config of
     the provider.
-- Where a config names its servers' mapping: in the provider's MCP spec with a matching tracked
-    claim and key exclusion in its sync, or once in the sync declaration with the rest derived.
+- How the provider spec says where servers go: one `mcp` field shaped like `hook` (a registration
+    that is in the config, a file of its own, or the skills-directory plugin, plus the form of a
+    remote server), or the mapping declared in the config's sync with a separate field for
+    destinations outside the config.
 - dsh: insert client plugin rows into the harness's own bridge bundle patch, or render nothing.
 
 ## Decision Outcome
@@ -60,21 +62,19 @@ wrapper.
     replaces whole, so `generate-skills --provider <id>` renders a provider's own skills directory.
     Servers the user added with `claude mcp add` stay in `~/.claude.json`, which the harness never
     touches.
-- A synced file that holds the servers says where, once, in its sync declaration
-    (`ConfigSync::mcp_servers`: the mapping's path and the form of a remote server). The engine
-    derives the rest from it: the mapping is tracked in the sidecar, so a server the source dropped
-    is removed and one the user or the agent's CLI added stays, and no key claim of the same file
-    replaces it. Nothing else names the path, so rendering, tracking, and the key claims cannot
-    disagree.
-- The provider spec's `mcp_outside_config` holds only destinations outside the config: the Claude
-    plugin and a file of its own. `ProviderSpec::mcp_destination` derives each provider's one
-    destination (not rendered, plugin, config, or own file) from that field and the config's
-    declaration, so the registry still answers where every provider reads its servers without a
-    second declaration.
-- Codex and Hermes: the config the harness already syncs declares `mcp_servers`. A name declared
-    in both `mcp_servers.json` and the source `codex/config.toml` is an error.
-- Devin and Antigravity: the provider's own MCP file is a second `ConfigSpec` of the provider,
-    rendered from the servers and synced by `sync-config --provider <id> --file mcp-servers`, so
+- Every provider declares MCP the same way, as it declares hooks: `ProviderSpec::mcp` is
+    `Option<McpSpec>`, where `McpSpec` holds the registration (`InConfig { servers }`,
+    `File { path, servers }`, or `SkillsDirectoryPlugin { directory }`) and the form of a remote
+    server. `None` means the harness renders the provider no servers. This field is the only
+    place that names where servers go, so servers both in the config and in a file cannot be
+    declared. The config sync takes the mapping from it: the sync tracks the servers in the
+    sidecar, so a server the source dropped is removed and one the user or the agent's CLI added
+    stays, and no key claim of the same file replaces them.
+- Codex and Hermes: `InConfig { servers: ["mcp_servers"] }` in the config the harness already
+    syncs. A name declared in both `mcp_servers.json` and the source `codex/config.toml` is an
+    error.
+- Devin and Antigravity: `File { path, servers: ["mcpServers"] }`. The file is a second
+    `ConfigSpec` of the provider (`ConfigSpec::mcp_server_file`), rendered from the servers and synced by `sync-config --provider <id> --file mcp-servers`, so
     the sync engine, the sidecar, and the Home Manager activation are the ones every config uses.
     It claims nothing but `mcpServers`, so every other key stays. A missing file is created.
 - The forms of a remote server: `type: "http"` with `url` for Claude Code, `url` for Codex and
