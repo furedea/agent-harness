@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use super::*;
 use crate::config_sync::codec::Role;
 use crate::config_sync::installed::InstalledText;
-use crate::provider::ownership::ConfigFormat;
+use crate::provider::ownership::{ConfigFormat, SIDECAR};
 
 const fn sync(format: ConfigFormat, ownership: &'static [Ownership]) -> ConfigSync {
     ConfigSync {
@@ -421,4 +421,34 @@ fn configs_of_different_formats_cannot_be_merged() -> Result<()> {
 
     assert!(Merge::new(&EVERY_KEY, &generated).apply(installed).is_err());
     Ok(())
+}
+
+#[test]
+fn the_mcp_servers_a_config_holds_are_tracked_and_left_out_of_its_key_claims() -> Result<()> {
+    let first_generated = ConfigDocument::parse(
+        ConfigFormat::Json,
+        r#"{"model": "m", "servers": {"docs": {}, "github": {}}}"#,
+        Role::Generated,
+    )?;
+    let first_installed = parse_installed(&EVERY_KEY, Some(r#"{"servers": {"mine": {}}}"#), None)?;
+    let first = holding_servers(&first_generated).apply(first_installed)?;
+    let generated = ConfigDocument::parse(
+        ConfigFormat::Json,
+        r#"{"model": "m", "servers": {"github": {"args": []}}}"#,
+        Role::Generated,
+    )?;
+    let installed = parse_installed(&EVERY_KEY, Some(&first.config), first.sidecar.as_deref())?;
+    let second = holding_servers(&generated).apply(installed)?;
+
+    assert_eq!(
+        json_of(&second),
+        json!({"model": "m", "servers": {"mine": {}, "github": {"args": []}}})
+    );
+    assert_eq!(second.sidecar_file, Some(SIDECAR));
+    Ok(())
+}
+
+/// A merge where every key of the rendered config is the harness's but the servers are tracked.
+fn holding_servers(generated: &ConfigDocument) -> Merge<'_> {
+    Merge::new(&EVERY_KEY, generated).holding_mcp_servers(Some(&["servers"]))
 }

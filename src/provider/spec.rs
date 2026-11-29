@@ -2,7 +2,7 @@
 
 pub(crate) use super::id::ProviderId;
 pub(crate) use super::ownership::{
-    ConfigFormat, ConfigSync, EntryMatch, KeyScope, Ownership, WhenAbsent, WhenMissing,
+    ConfigFormat, ConfigSync, EntryMatch, KeyScope, Ownership, SIDECAR, WhenAbsent, WhenMissing,
 };
 
 #[derive(Debug)]
@@ -195,6 +195,9 @@ pub(crate) enum RenderedConfig {
     SourceTomlWithGuardedFilesystem,
     /// The source JSON file at this path with the generated tool `permissions` merged in, applied to the installed config; a missing file adds nothing.
     SourceJsonWithToolPermissions(&'static str),
+    /// The source's MCP servers where the provider's [`McpSpec`] puts them in this file, applied
+    /// to the installed file.
+    McpServers,
 }
 
 impl RenderedConfig {
@@ -206,6 +209,7 @@ impl RenderedConfig {
             Self::SourceFile(_)
                 | Self::SourceTomlWithGuardedFilesystem
                 | Self::SourceJsonWithToolPermissions(_)
+                | Self::McpServers
         )
     }
 }
@@ -220,6 +224,93 @@ pub(crate) struct ConfigSpec {
     pub(crate) directories: &'static [SyncedDirectory],
 }
 
+/// How a provider reads the MCP servers the source declares, shaped like [`HookSpec`]: where they
+/// are registered, and the form a remote server takes there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct McpSpec {
+    pub(crate) registration: McpRegistration,
+    pub(crate) entry: McpEntry,
+}
+
+/// Where a provider reads its MCP servers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum McpRegistration {
+    /// The mapping at `servers` inside the provider's config. Its sync tracks the servers so ones
+    /// the user added stay, and leaves the mapping out of every [`Ownership::Keys`] claim.
+    InConfig { servers: &'static [&'static str] },
+    /// The mapping at `servers` of a JSON file of its own at `path`, which the provider's CLI also
+    /// writes, synced like a second config ([`ConfigSpec::mcp_server_file`]).
+    File {
+        path: &'static str,
+        servers: &'static [&'static str],
+    },
+    /// A plugin of its own in this directory of the skills destination, which the provider loads
+    /// in place and never writes to, so no sync races the provider for it.
+    SkillsDirectoryPlugin { directory: &'static str },
+}
+
+impl McpRegistration {
+    /// The path of the file of its own, when the provider has one.
+    fn own_file(self) -> Option<&'static str> {
+        match self {
+            Self::File { path, .. } => Some(path),
+            Self::InConfig { .. } | Self::SkillsDirectoryPlugin { .. } => None,
+        }
+    }
+}
+
+/// The mapping of a config that holds the MCP servers, and the form of each.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct McpMapping {
+    pub(crate) path: &'static [&'static str],
+    pub(crate) entry: McpEntry,
+}
+
+/// The form a provider reads a remote server in; a command server is `command`, `args`, and
+/// `env` everywhere.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum McpEntry {
+    /// `{"type": "http", "url": ...}`.
+    TypedUrl,
+    /// `{"url": ...}`.
+    Url,
+    /// `{"url": ..., "transport": "http"}`.
+    UrlWithTransport,
+    /// `{"serverUrl": ...}`.
+    ServerUrl,
+}
+
+/// One synced file of a provider: which one, how it is synced, and its path.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ProviderFile {
+    pub(crate) file: SyncedFile,
+    pub(crate) config: ConfigSpec,
+    pub(crate) path: &'static str,
+    /// Where the file holds the MCP servers, from the provider's [`McpSpec`].
+    pub(crate) mcp: Option<McpMapping>,
+}
+
+impl ProviderFile {
+    /// The key path of the MCP servers the file holds.
+    pub(crate) fn mcp_servers(self) -> Option<&'static [&'static str]> {
+        self.mcp.map(|mapping| mapping.path)
+    }
+
+    /// The sidecar next to the file, when its sync tracks keys.
+    pub(crate) fn sidecar(self) -> Option<&'static str> {
+        self.config.sidecar_file(self.mcp.is_some())
+    }
+}
+
+/// Which of a provider's synced files a sync updates.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SyncedFile {
+    /// The provider's config.
+    Config,
+    /// The provider's own MCP server file.
+    McpServers,
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct ProviderSpec {
     pub(crate) id: ProviderId,
@@ -231,8 +322,34 @@ pub(crate) struct ProviderSpec {
     pub(crate) instructions: Option<&'static str>,
     pub(crate) command_rule: Option<CommandRuleSpec>,
     pub(crate) config: Option<ConfigSpec>,
+    /// Where the provider reads the MCP servers; `None` when the harness renders it none.
+    pub(crate) mcp: Option<McpSpec>,
     /// Files an earlier release installed and that installation now removes.
     pub(crate) retired_files: &'static [&'static str],
+}
+
+impl ConfigSpec {
+    /// The sidecar next to the config, when its sync tracks keys or the config holds MCP servers.
+    pub(crate) fn sidecar_file(&self, holds_mcp_servers: bool) -> Option<&'static str> {
+        self.sync.sidecar_file(holds_mcp_servers)
+    }
+
+    /// A provider's own MCP server file: it claims nothing, so every key stays the user's but the
+    /// servers, which the sync tracks.
+    pub(crate) const fn mcp_server_file(path: &'static str) -> Self {
+        Self {
+            location: ConfigLocation::File(path),
+            rendered: RenderedConfig::McpServers,
+            sync: ConfigSync {
+                format: ConfigFormat::Json,
+                ownership: &[],
+                when_missing: WhenMissing::Create,
+                home_command_lists: &[],
+                home_rule_lists: &[],
+            },
+            directories: &[],
+        }
+    }
 }
 
 impl ProviderSpec {
@@ -264,6 +381,53 @@ impl ProviderSpec {
             ConfigLocation::File(path) => Some(path),
             ConfigLocation::SameAsHookRegistration | ConfigLocation::BundleDirectory(_) => None,
         }
+    }
+
+    /// The provider's own MCP server file with its path, when it has one.
+    pub(crate) fn mcp_file(&self) -> Option<(ConfigSpec, &'static str)> {
+        let path = self.mcp?.registration.own_file()?;
+        Some((ConfigSpec::mcp_server_file(path), path))
+    }
+
+    /// Where the synced file `file` holds the MCP servers, and the form of each, when it does.
+    pub(crate) fn mcp_servers_in(&self, file: SyncedFile) -> Option<McpMapping> {
+        let mcp = self.mcp?;
+        let path = match (mcp.registration, file) {
+            (McpRegistration::InConfig { servers }, SyncedFile::Config)
+            | (McpRegistration::File { servers, .. }, SyncedFile::McpServers) => servers,
+            (McpRegistration::InConfig { .. }, SyncedFile::McpServers)
+            | (McpRegistration::File { .. }, SyncedFile::Config)
+            | (McpRegistration::SkillsDirectoryPlugin { .. }, _) => return None,
+        };
+        Some(McpMapping {
+            path,
+            entry: mcp.entry,
+        })
+    }
+
+    /// The synced file `file` names, when the provider has it.
+    pub(crate) fn synced(&self, file: SyncedFile) -> Option<ProviderFile> {
+        self.synced_files().find(|synced| synced.file == file)
+    }
+
+    /// Every synced file of the provider, with its path.
+    pub(crate) fn synced_files(&self) -> impl Iterator<Item = ProviderFile> {
+        let config = self
+            .config
+            .zip(self.config_path())
+            .map(|(config, path)| ProviderFile {
+                file: SyncedFile::Config,
+                config,
+                path,
+                mcp: self.mcp_servers_in(SyncedFile::Config),
+            });
+        let mcp = self.mcp_file().map(|(config, path)| ProviderFile {
+            file: SyncedFile::McpServers,
+            config,
+            path,
+            mcp: self.mcp_servers_in(SyncedFile::McpServers),
+        });
+        config.into_iter().chain(mcp)
     }
 
     /// The path of the rendered config, whichever role the file or directory also plays.

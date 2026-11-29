@@ -27,10 +27,15 @@ pub(crate) struct Merge<'a> {
     sync: &'a ConfigSync,
     generated: &'a ConfigDocument,
     home: HomePaths<'a>,
+    mcp_servers: Option<McpServers>,
 }
+
+/// The key path of the mapping that holds a file's MCP servers.
+type McpServers = &'static [&'static str];
 
 /// What the engine threads through the claims of one merge.
 struct Pass<'a, T: ConfigTree> {
+    mcp_servers: Option<McpServers>,
     generated: &'a T,
     existing: T,
     known: Option<Tracked>,
@@ -43,6 +48,17 @@ impl<'a> Merge<'a> {
             sync,
             generated,
             home: HomePaths::Keep,
+            mcp_servers: None,
+        }
+    }
+
+    /// The merge of a file that holds the MCP servers at `servers`: the sync tracks them so ones
+    /// the user added stay, and no [`Ownership::Keys`] claim replaces them.
+    #[must_use]
+    pub(crate) fn holding_mcp_servers(self, servers: Option<McpServers>) -> Self {
+        Self {
+            mcp_servers: servers,
+            ..self
         }
     }
 
@@ -71,13 +87,19 @@ impl<'a> Merge<'a> {
 }
 
 impl<'a, T: ConfigTree> Pass<'a, T> {
-    fn new(generated: &'a T, existing: T, known: Option<Tracked>) -> Self {
+    fn new(mcp_servers: Option<McpServers>, generated: &'a T, existing: T) -> Self {
         Self {
+            mcp_servers,
             generated,
             existing,
-            known,
+            known: None,
             written: Tracked::default(),
         }
+    }
+
+    /// The pass with what the sidecar says the previous sync wrote.
+    fn knowing(self, known: Option<Tracked>) -> Self {
+        Self { known, ..self }
     }
 }
 
@@ -85,17 +107,20 @@ fn merge_documents(merge: &Merge<'_>, installed: Installed) -> Result<Synced> {
     let (document, known) = installed.into_parts();
     let existing = document.unwrap_or_else(|| ConfigDocument::blank(merge.sync.format));
     match (merge.generated, existing) {
-        (ConfigDocument::Json(generated), ConfigDocument::Json(existing)) => {
-            run(merge, Pass::new(generated, existing, known))
-        }
-        (ConfigDocument::Toml(generated), ConfigDocument::Toml(existing)) => {
-            run(merge, Pass::new(generated, existing, known))
-        }
-        (ConfigDocument::Yaml(generated), ConfigDocument::Yaml(existing)) => {
-            run(merge, Pass::new(generated, existing, known))
-        }
+        (ConfigDocument::Json(generated), ConfigDocument::Json(existing)) => run(
+            merge,
+            Pass::new(merge.mcp_servers, generated, existing).knowing(known),
+        ),
+        (ConfigDocument::Toml(generated), ConfigDocument::Toml(existing)) => run(
+            merge,
+            Pass::new(merge.mcp_servers, generated, existing).knowing(known),
+        ),
+        (ConfigDocument::Yaml(generated), ConfigDocument::Yaml(existing)) => run(
+            merge,
+            Pass::new(merge.mcp_servers, generated, existing).knowing(known),
+        ),
         (generated, existing) => bail!(
-            "the generated config is {:?} but the installed one is {:?}",
+            "failed to merge the configs: the generated one is {:?} but the installed one is {:?}",
             generated.format(),
             existing.format(),
         ),
@@ -106,10 +131,14 @@ fn run<T: ConfigTree>(merge: &Merge<'_>, mut pass: Pass<'_, T>) -> Result<Synced
     for claim in merge.sync.ownership {
         apply(*claim, &mut pass)?;
     }
+    if let Some(servers) = merge.mcp_servers {
+        sync_tracked_keys(servers, &[], &mut pass)?;
+    }
     if let HomePaths::Expand(home) = merge.home {
         expand_home(merge.sync, &mut pass.existing, home)?;
     }
     Ok(Synced {
+        sidecar_file: merge.sync.sidecar_file(merge.mcp_servers.is_some()),
         config: pass.existing.render()?,
         sidecar: (!pass.written.is_empty())
             .then(|| pass.written.render())
@@ -136,17 +165,25 @@ fn replace_keys<T: ConfigTree>(
     when_absent: WhenAbsent,
     pass: &mut Pass<'_, T>,
 ) -> Result<()> {
+    let mcp_servers = pass.mcp_servers;
     match scope {
         KeyScope::Listed(keys) => keys
             .iter()
+            .filter(|key| owns_key(scope, key, mcp_servers))
             .try_for_each(|key| replace_listed_key(key, when_absent, pass)),
         KeyScope::Every | KeyScope::EveryExcept(_) => pass
             .generated
             .entries()
             .into_iter()
-            .filter(|(key, _)| scope.owns(key))
+            .filter(|(key, _)| owns_key(scope, key, mcp_servers))
             .try_for_each(|(key, value)| pass.existing.set(&[&key], value)),
     }
+}
+
+/// Whether a [`Ownership::Keys`] claim of `scope` owns the top-level `key`: never the key that
+/// leads to the MCP servers, which the sync tracks on its own.
+fn owns_key(scope: KeyScope, key: &str, mcp_servers: Option<McpServers>) -> bool {
+    scope.owns(key) && mcp_servers.and_then(<[&str]>::first) != Some(&key)
 }
 
 fn replace_listed_key<T: ConfigTree>(

@@ -108,6 +108,9 @@ pub(crate) enum Ownership {
     },
 }
 
+/// The file next to a config that records the entries the harness wrote.
+pub(crate) const SIDECAR: &str = ".agent-harness-managed.json";
+
 /// How installation keeps a provider's mutable config in step with the rendered one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct ConfigSync {
@@ -124,11 +127,17 @@ pub(crate) struct ConfigSync {
 
 impl ConfigSync {
     /// The file next to the config that records what the harness wrote, if any claim needs one.
-    pub(crate) fn sidecar_file(&self) -> Option<&'static str> {
-        self.ownership.iter().find_map(|claim| match claim {
+    ///
+    /// A file that holds MCP servers always has one, since the sync tracks them.
+    pub(crate) fn sidecar_file(&self, holds_mcp_servers: bool) -> Option<&'static str> {
+        let declared = self.ownership.iter().find_map(|claim| match claim {
             Ownership::TrackedKeys { sidecar, .. } => Some(*sidecar),
-            _ => None,
-        })
+            Ownership::Keys { .. }
+            | Ownership::Entries { .. }
+            | Ownership::ListUnion { .. }
+            | Ownership::MappingEntries { .. } => None,
+        });
+        declared.or(holds_mcp_servers.then_some(SIDECAR))
     }
 
     /// Whether every key of the rendered config replaces the installed one.

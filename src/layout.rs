@@ -14,6 +14,7 @@ const SECRET_PATH_POLICY_PATH: &str = "hooks/rules/secret_path_policy.json";
 const SKILL_RENDERING_PATH: &str = "skill_rendering.json";
 const CLAUDE_SETTINGS_SOURCE_PATH: &str = "claude/settings.json";
 const CODEX_CONFIG_SOURCE_PATH: &str = "codex/config.toml";
+const MCP_SERVERS_PATH: &str = "mcp_servers.json";
 const REQUIRED_SOURCE_FILES: &[&str] = &[
     MANIFEST_PATH,
     AGENT_INSTRUCTIONS_PATH,
@@ -110,6 +111,11 @@ impl<'a> SourceLayout<'a> {
         self.root.join(CODEX_CONFIG_SOURCE_PATH)
     }
 
+    /// The MCP servers file, which a source may omit.
+    pub(crate) fn mcp_servers(self) -> PathBuf {
+        self.root.join(MCP_SERVERS_PATH)
+    }
+
     pub(crate) fn skills(self) -> PathBuf {
         self.root.join("skills")
     }
@@ -202,8 +208,9 @@ fn managed_directories(spec: &ProviderSpec) -> impl Iterator<Item = &'static str
         .chain(spec.skill.map(|skill| skill.destination))
 }
 
-/// Files published individually: rendered files first, then bridge assets outside a directory.
-fn managed_files(spec: &ProviderSpec) -> impl Iterator<Item = &'static str> {
+/// Files published individually: rendered files first, then bridge assets outside a directory,
+/// then the sidecars of the configs rendering merges into, so the next install knows what it wrote.
+fn managed_files(spec: &ProviderSpec) -> impl Iterator<Item = PathBuf> {
     let loose_assets = spec
         .hook
         .bridge
@@ -213,7 +220,22 @@ fn managed_files(spec: &ProviderSpec) -> impl Iterator<Item = &'static str> {
         .into_iter()
         .flatten()
         .map(|asset| asset.destination);
-    rendered_files(spec).chain(loose_assets)
+    rendered_files(spec)
+        .chain(loose_assets)
+        .map(PathBuf::from)
+        .chain(merged_sidecars(spec))
+}
+
+fn merged_sidecars(spec: &ProviderSpec) -> impl Iterator<Item = PathBuf> {
+    spec.synced_files()
+        .filter(|file| file.config.rendered.merges_into_installed())
+        .filter_map(|file| {
+            let sidecar = file.sidecar()?;
+            Some(crate::config_sync::installed::sidecar_path(
+                Path::new(file.path),
+                sidecar,
+            ))
+        })
 }
 
 fn rendered_files(spec: &ProviderSpec) -> impl Iterator<Item = &'static str> {
@@ -221,6 +243,7 @@ fn rendered_files(spec: &ProviderSpec) -> impl Iterator<Item = &'static str> {
         .into_iter()
         .chain([spec.hook.registration.path()])
         .chain(spec.config_file())
+        .chain(spec.mcp_file().map(|(_, path)| path))
         .chain(spec.published_rule_file())
 }
 

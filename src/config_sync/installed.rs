@@ -13,6 +13,8 @@ use crate::{file_op::FileOp, provider::ownership::ConfigSync};
 pub(crate) struct Synced {
     pub(crate) config: String,
     pub(crate) sidecar: Option<String>,
+    /// The name of the sidecar file, when the sync tracks keys.
+    pub(crate) sidecar_file: Option<&'static str>,
 }
 
 impl Synced {
@@ -21,10 +23,11 @@ impl Synced {
     /// # Errors
     ///
     /// Returns an error when the sidecar was produced for a config that declares none.
-    pub(crate) fn into_ops(self, sync: &ConfigSync, target: &Path) -> Result<Vec<FileOp>> {
+    pub(crate) fn into_ops(self, target: &Path) -> Result<Vec<FileOp>> {
+        let file = self.sidecar_file;
         let sidecar = self
             .sidecar
-            .map(|content| sidecar_op(sync, target, content))
+            .map(|content| sidecar_op(file, target, content))
             .transpose()?;
         Ok(std::iter::once(FileOp::write(target, self.config))
             .chain(sidecar)
@@ -32,8 +35,8 @@ impl Synced {
     }
 }
 
-fn sidecar_op(sync: &ConfigSync, target: &Path, content: String) -> Result<FileOp> {
-    let file = sync.sidecar_file().with_context(|| {
+fn sidecar_op(file: Option<&str>, target: &Path, content: String) -> Result<FileOp> {
+    let file = file.with_context(|| {
         format!(
             "write the sidecar for {}: the config declares no sidecar file",
             target.display()
@@ -166,24 +169,17 @@ pub(crate) fn parse_generated(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::provider::ownership::{ConfigFormat, WhenMissing};
 
     #[test]
     fn sidecar_without_a_declared_file_names_the_operation_and_target() {
-        let sync = ConfigSync {
-            format: ConfigFormat::Json,
-            ownership: &[],
-            when_missing: WhenMissing::Create,
-            home_command_lists: &[],
-            home_rule_lists: &[],
-        };
         let synced = Synced {
             config: String::new(),
             sidecar: Some(String::new()),
+            sidecar_file: None,
         };
 
         let error = synced
-            .into_ops(&sync, Path::new("/home/.pi/agent/settings.json"))
+            .into_ops(Path::new("/home/.pi/agent/settings.json"))
             .unwrap_err();
 
         let message = format!("{error:#}");

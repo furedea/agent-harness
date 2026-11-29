@@ -8,7 +8,7 @@ use crate::{
     config_sync::{Merge, codec::ConfigDocument},
     file_op::FileOp,
     generation::dsh_config,
-    provider::spec::{ConfigLocation, ConfigSpec, ProviderSpec},
+    provider::spec::{ConfigLocation, ConfigSpec, ProviderFile, ProviderSpec, SyncedFile},
 };
 
 /// The rendered config to read and the user-owned config to update.
@@ -17,11 +17,23 @@ pub(crate) struct SyncPaths<'a> {
     pub(crate) target: &'a Path,
 }
 
-pub(crate) fn sync(spec: &ProviderSpec, paths: &SyncPaths<'_>, home: &Path) -> Result<()> {
-    let Some(config) = spec.config else {
-        bail!("{} has no managed config to sync", spec.key);
+/// One synced file of a provider.
+#[derive(Clone, Copy)]
+pub(crate) struct SyncedConfig<'a> {
+    pub(crate) provider: &'a ProviderSpec,
+    pub(crate) file: SyncedFile,
+}
+
+pub(crate) fn sync(target: SyncedConfig<'_>, paths: &SyncPaths<'_>, home: &Path) -> Result<()> {
+    let spec = target.provider;
+    let Some(file) = spec.synced(target.file) else {
+        bail!(
+            "failed to sync the {} config: it has no {}",
+            spec.key,
+            file_name(target.file)
+        );
     };
-    let Some(operations) = sync_ops(config, paths, home)? else {
+    let Some(operations) = sync_ops(file, paths, home)? else {
         eprintln!(
             "Skipping {} config {}: run {} once to initialize it, then reactivate.",
             spec.key,
@@ -33,21 +45,27 @@ pub(crate) fn sync(spec: &ProviderSpec, paths: &SyncPaths<'_>, home: &Path) -> R
     execute(&operations)
 }
 
+fn file_name(file: SyncedFile) -> &'static str {
+    match file {
+        SyncedFile::Config => "managed config",
+        SyncedFile::McpServers => "MCP server file of its own",
+    }
+}
+
 /// Reads the rendered and installed configs once, parses them, and applies the declared ownership.
 ///
 /// Returns `None` when the provider has not created its config yet and the sync leaves it alone.
-fn sync_ops(config: ConfigSpec, paths: &SyncPaths<'_>, home: &Path) -> Result<Option<Vec<FileOp>>> {
-    let sync = &config.sync;
+fn sync_ops(file: ProviderFile, paths: &SyncPaths<'_>, home: &Path) -> Result<Option<Vec<FileOp>>> {
+    let config = file.config;
     let generated = rendered_input(config.location, paths.source)?.parse(&config)?;
     let installed = read_installed_config(&config, paths.target)?;
-    let merge = Merge::new(sync, &generated).expanding_home(home);
+    let merge = Merge::new(&config.sync, &generated)
+        .holding_mcp_servers(file.mcp_servers())
+        .expanding_home(home);
     if merge.skips(&installed) {
         return Ok(None);
     }
-    merge
-        .apply(installed)?
-        .into_ops(sync, paths.target)
-        .map(Some)
+    merge.apply(installed)?.into_ops(paths.target).map(Some)
 }
 
 /// The rendered input of a sync.

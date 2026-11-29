@@ -1,6 +1,6 @@
-use crate::provider::spec::ProviderId;
+use crate::provider::spec::{ProviderId, SyncedFile};
 use crate::shell::fixtures::regular_files;
-use crate::shell::sync::{SyncPaths, sync};
+use crate::shell::sync::{SyncPaths, SyncedConfig, sync};
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -221,8 +221,8 @@ fn generate_skills_writes_final_directory_output() -> Result<()> {
     generate_skills(
         &source,
         &[],
-        skills::SkillTarget {
-            provider: Provider::Codex,
+        SkillsDirectory {
+            provider: crate::provider::spec::ProviderId::Codex.spec(),
             path: &out,
         },
     )?;
@@ -380,7 +380,11 @@ fn install_matches_the_merge_the_home_manager_build_applies() -> Result<()> {
         source: &generated,
         target: &synced,
     };
-    sync(ProviderId::Claude.spec(), &paths, &root)?;
+    let target = SyncedConfig {
+        provider: ProviderId::Claude.spec(),
+        file: SyncedFile::Config,
+    };
+    sync(target, &paths, &root)?;
     install_home(&source, &out)?;
 
     assert_eq!(
@@ -475,3 +479,5 @@ fn install_leaves_home_paths_to_the_sync_when_the_prefix_is_not_the_home() -> Re
     crate::shell::fixtures::remove_dir_all(root)?;
     Ok(())
 }
+
+mod mcp;

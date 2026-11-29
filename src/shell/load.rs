@@ -26,12 +26,13 @@ use crate::{
         command_permissions::{CommandPermissions, RegexPolicy},
         external_hooks::ExternalHookBundle,
         hooks::HookConfig,
+        mcp_servers::McpServers,
         secret_path_policy::SecretPathPolicy,
         skills::{ExternalSkill, SkillFiles, SourceSkills, SupportEntry},
     },
     layout::SourceLayout,
     manifest::Manifest,
-    provider::spec::{ConfigSpec, ProviderSpec, RenderedConfig},
+    provider::spec::{ConfigSpec, ProviderSpec, RenderedConfig, SIDECAR},
     source_model::{Source, SourceDir},
 };
 
@@ -76,6 +77,7 @@ pub(crate) fn load_source(root: &Path, inputs: &LoadInputs<'_>) -> Result<Source
         skills,
         claude_settings: read_json(&layout.claude_settings())?,
         codex_config: read_toml(&layout.codex_config())?,
+        mcp_servers: load_mcp_servers(&layout)?,
         provider_configs: load_provider_configs(root, inputs.providers)?,
         directories,
         hook_bundles: load_bundles(inputs)?,
@@ -145,9 +147,9 @@ fn missing_required_files(root: &Path) -> Vec<&'static str> {
 
 /// The configs `providers` merge into, as they are installed under `prefix`.
 ///
-/// A config that cannot be parsed is an error here, at the boundary. The sidecar is left unread:
-/// installation has always merged into the config alone, and the sidecar it would write sits in the
-/// staging directory, which is never published.
+/// A config that cannot be parsed is an error here, at the boundary. Its sidecar is read too, so
+/// the merge removes what an earlier install wrote and the source dropped; installation publishes
+/// the sidecar it writes.
 ///
 /// # Errors
 ///
@@ -160,7 +162,7 @@ pub(crate) fn load_installed(
     for (config, relative) in merged_configs(providers) {
         installed.insert(
             relative,
-            read_unsynced_config(&config, &prefix.join(relative))?,
+            read_installed_config(&config, &prefix.join(relative))?,
         );
     }
     Ok(installed)
@@ -170,17 +172,9 @@ pub(crate) fn load_installed(
 fn merged_configs(providers: &[ProviderSpec]) -> impl Iterator<Item = (ConfigSpec, &'static str)> {
     providers
         .iter()
-        .filter_map(|spec| spec.config.zip(spec.config_path()))
-        .filter(|(config, _)| merges_installed(config))
-}
-
-fn read_unsynced_config(config: &ConfigSpec, path: &Path) -> Result<Installed> {
-    let text = read_text_if_present(path)?;
-    let text = InstalledText {
-        config: text.as_deref(),
-        sidecar: None,
-    };
-    Installed::parse(&config.sync, path, text)
+        .flat_map(ProviderSpec::synced_files)
+        .filter(|file| merges_installed(&file.config))
+        .map(|file| (file.config, file.path))
 }
 
 fn merges_installed(config: &ConfigSpec) -> bool {
@@ -204,11 +198,9 @@ pub(crate) fn read_generated_config(config: &ConfigSpec, path: &Path) -> Result<
 /// Returns an error naming `path` when it exists and cannot be parsed.
 pub(crate) fn read_installed_config(config: &ConfigSpec, path: &Path) -> Result<Installed> {
     let config_text = read_text_if_present(path)?;
-    let sidecar_text = config
-        .sync
-        .sidecar_file()
-        .map(|file| crate::config_sync::installed::sidecar_path(path, file))
-        .and_then(|path| read_text_if_present(&path).ok().flatten());
+    // Every sidecar has the one name, and a sync without a tracking claim ignores what it reads.
+    let sidecar = crate::config_sync::installed::sidecar_path(path, SIDECAR);
+    let sidecar_text = read_text_if_present(&sidecar).ok().flatten();
     Installed::parse(
         &config.sync,
         path,
@@ -272,6 +264,14 @@ fn load_secret_paths(layout: &SourceLayout<'_>) -> Result<SecretPathPolicy> {
     SecretPathPolicy::parse(&path, &read_text(&path)?)
 }
 
+fn load_mcp_servers(layout: &SourceLayout<'_>) -> Result<McpServers> {
+    let path = layout.mcp_servers();
+    read_text_if_present(&path)?.map_or_else(
+        || Ok(McpServers::default()),
+        |text| McpServers::parse(&path, &text),
+    )
+}
+
 fn load_provider_configs(
     root: &Path,
     providers: &[ProviderSpec],
@@ -293,7 +293,8 @@ fn source_config_path(config: &ConfigSpec) -> Option<&'static str> {
         | RenderedConfig::SourceJsonWithToolPermissions(relative) => Some(relative),
         RenderedConfig::WithHooks
         | RenderedConfig::Fixed(_)
-        | RenderedConfig::SourceTomlWithGuardedFilesystem => None,
+        | RenderedConfig::SourceTomlWithGuardedFilesystem
+        | RenderedConfig::McpServers => None,
     }
 }
 
