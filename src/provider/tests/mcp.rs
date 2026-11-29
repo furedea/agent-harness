@@ -150,7 +150,7 @@ fn no_two_synced_files_in_one_directory_share_a_sidecar() {
 
 #[test]
 fn each_provider_reads_a_remote_server_in_its_own_form() {
-    let entry = |id: ProviderId| id.spec().mcp_destination().mapping().map(|m| m.entry);
+    let entry = |id: ProviderId| id.spec().mcp_entry();
 
     assert_eq!(entry(ProviderId::Codex), Some(McpEntry::Url));
     assert_eq!(entry(ProviderId::Hermes), Some(McpEntry::Url));

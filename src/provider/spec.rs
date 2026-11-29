@@ -371,6 +371,14 @@ impl ProviderSpec {
             .unwrap_or(McpDestination::NotRendered)
     }
 
+    /// The form the provider reads a remote server in, when the harness renders it servers into a
+    /// synced file.
+    pub(crate) fn mcp_entry(&self) -> Option<McpEntry> {
+        self.mcp_destination()
+            .mapping()
+            .map(|mapping| mapping.entry)
+    }
+
     /// The provider's own MCP server file with its path, when it has one.
     pub(crate) fn mcp_file(&self) -> Option<(ConfigSpec, &'static str)> {
         match self.mcp_destination() {

@@ -54,10 +54,10 @@ fn add_mcp_servers(document: &mut DocumentMut, servers: &McpServers) -> Result<(
     if servers.is_empty() {
         return Ok(());
     }
-    let Some(mapping) = ProviderId::Codex.spec().mcp_destination().mapping() else {
+    let Some(entry) = ProviderId::Codex.spec().mcp_entry() else {
         bail!("failed to add MCP servers to the Codex config: the Codex spec declares no mapping");
     };
-    let Item::Table(generated) = servers.toml_table(mapping.entry)? else {
+    let Item::Table(generated) = servers.toml_table(entry)? else {
         bail!(
             "failed to add MCP servers to the Codex config: the generated servers are not a table"
         );
