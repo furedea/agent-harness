@@ -298,7 +298,7 @@ impl ProviderFile {
 
     /// The sidecar next to the file, when its sync tracks keys.
     pub(crate) fn sidecar(self) -> Option<&'static str> {
-        self.config.sync.sidecar_file(self.mcp.is_some())
+        self.config.sidecar_file(self.mcp.is_some())
     }
 }
 
@@ -329,6 +329,11 @@ pub(crate) struct ProviderSpec {
 }
 
 impl ConfigSpec {
+    /// The sidecar next to the config, when its sync tracks keys or the config holds MCP servers.
+    pub(crate) fn sidecar_file(&self, holds_mcp_servers: bool) -> Option<&'static str> {
+        self.sync.sidecar_file(holds_mcp_servers)
+    }
+
     /// A provider's own MCP server file: it claims nothing, so every key stays the user's but the
     /// servers, which the sync tracks.
     pub(crate) const fn mcp_server_file(path: &'static str) -> Self {
