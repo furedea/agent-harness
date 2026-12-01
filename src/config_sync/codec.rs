@@ -127,11 +127,10 @@ impl ConfigTree for Json {
     type Value = JsonValue;
 
     fn parse(text: &str, role: Role) -> Result<Self> {
-        let blank = (role == Role::Installed && text.trim().is_empty()).then(Self::blank);
-        blank.map_or_else(
-            || Self::from_value(serde_json::from_str(text).context("invalid JSON")?),
-            Ok,
-        )
+        match text.trim() {
+            "" if role == Role::Installed => Ok(Self::blank()),
+            _ => Self::from_value(serde_json::from_str(text).context("invalid JSON")?),
+        }
     }
 
     fn blank() -> Self {
