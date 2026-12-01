@@ -20,6 +20,19 @@ fn json_requires_an_object_at_the_root() {
 }
 
 #[test]
+fn json_reads_a_blank_installed_file_as_an_empty_object_but_not_a_generated_one() {
+    for text in ["", "  \n\t"] {
+        assert_eq!(json(text).render().unwrap(), "{}\n", "{text:?}");
+        assert!(Json::parse(text, Role::Generated).is_err(), "{text:?}");
+    }
+}
+
+#[test]
+fn toml_reads_a_blank_file_as_an_empty_document() {
+    assert_eq!(toml("").render().unwrap(), "");
+}
+
+#[test]
 fn json_sets_and_gets_a_nested_value_creating_the_mappings_on_the_way() {
     let mut tree = json(r#"{"keep": 1}"#);
 
