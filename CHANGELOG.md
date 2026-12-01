@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/furedea/agent-harness/compare/agent-harness-v0.10.0...agent-harness-v0.10.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* treat an empty installed JSON file as blank ([#270](https://github.com/furedea/agent-harness/issues/270)) ([b16c370](https://github.com/furedea/agent-harness/commit/b16c37023e805f54d9f54bd9068cf9637ded56a8))
+
 ## [0.10.0](https://github.com/furedea/agent-harness/compare/agent-harness-v0.9.16...agent-harness-v0.10.0) (2026-11-29)
 
 
