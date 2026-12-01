@@ -64,6 +64,33 @@ fn devin_and_antigravity_keep_servers_the_user_added_and_drop_ones_the_source_dr
 }
 
 #[test]
+fn an_empty_installed_mcp_file_is_filled_from_the_source() -> Result<()> {
+    for blank in ["", "\n"] {
+        let sandbox = Sandbox::new("mcp-blank")?;
+        let target = sandbox.put("mcp_config.json", blank)?;
+        let source = sandbox.put_json(
+            "generated.json",
+            &json!({"mcpServers": {"github": {"command": "gh-mcp"}}}),
+        )?;
+
+        sandbox.sync_file(
+            mcp_file_of(ProviderId::Antigravity),
+            &super::SyncPaths {
+                source: &source,
+                target: &target,
+            },
+        )?;
+
+        assert_eq!(
+            sandbox.json("mcp_config.json")?,
+            json!({"mcpServers": {"github": {"command": "gh-mcp"}}}),
+            "{blank:?}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn a_provider_without_its_own_mcp_file_refuses_to_sync_one() -> Result<()> {
     let sandbox = Sandbox::new("mcp-none")?;
     let source = sandbox.put_json("generated.json", &json!({}))?;
