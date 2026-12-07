@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.10.2](https://github.com/furedea/agent-harness/compare/agent-harness-v0.10.1...agent-harness-v0.10.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** update rust crate anyhow to v1.0.105 ([#275](https://github.com/furedea/agent-harness/issues/275)) ([ed66452](https://github.com/furedea/agent-harness/commit/ed66452a56e232238fd654ba115bdb9bc3bfeafc))
+* **deps:** update serde_json to address advisory ([#277](https://github.com/furedea/agent-harness/issues/277)) ([b7c4ee0](https://github.com/furedea/agent-harness/commit/b7c4ee0b74b643772856bb7eda69362a1bf03a73))
+
+
+### Performance Improvements
+
+* **ci:** consolidate static checks and bump reusable-workflows to v2.0.0 ([#272](https://github.com/furedea/agent-harness/issues/272)) ([97ce69b](https://github.com/furedea/agent-harness/commit/97ce69b81b1b5b3407d59436db72ca132ea708d6))
+
 ## [0.10.1](https://github.com/furedea/agent-harness/compare/agent-harness-v0.10.0...agent-harness-v0.10.1) (2026-12-01)
 
 
