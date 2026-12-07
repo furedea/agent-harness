@@ -1,15 +1,9 @@
----
-status: accepted
-date: 2026-11-09
-supersedes: [ADR-0026]
----
-
 # ADR-0027: Declare Claude and Codex in the provider registry
 
 In the context of a provider registry that covered only Devin, Hermes, pi, and dsh while Claude and
 Codex kept separate hook, settings, rules, statusline, CLI, inventory, and Home Manager paths, facing
 two parallel provider lists that drift, we decided for declaring all six providers in `PROVIDERS`
-with the same Data / Functions / Capabilities layering as [ADR-0026](0026_declare_providers_in_a_registry.md),
+with a Data / Functions / Capabilities layering,
 and against keeping Claude and Codex outside the registry, forcing their settings contracts into
 a generic merge algorithm, or giving a provider fields only it has, to get one iteration path for
 hooks, inventory, protection, installation, verification, CLI, and Home Manager, accepting

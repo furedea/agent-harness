@@ -1,8 +1,3 @@
----
-status: accepted
-date: 2026-11-27
----
-
 # Render MCP servers from one declaration
 
 ## Context and Problem Statement

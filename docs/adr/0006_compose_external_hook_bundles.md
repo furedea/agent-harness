@@ -1,9 +1,3 @@
----
-status: accepted
-date: 2026-08-20
-supersedes: [ADR-0003]
----
-
 # ADR-0006: Compose external hook bundles
 
 In the context of agent-harness owning shared Claude and Codex configuration while tools such as

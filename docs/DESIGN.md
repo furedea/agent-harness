@@ -42,7 +42,7 @@ agent breaks in predictable ways:
 - Reason: per-user policy in a shared rendering tool forced exceptions to the source being
     authoritative; a write allowlist plus one deny per harness root, written in the source, covers
     files added later without a generated inventory.
-- ADRs: [0032], superseding [0008].
+- ADRs: [0032].
 
 **3. Keep Codex CLI conformance out of the required checks.**
 
@@ -87,7 +87,7 @@ agent breaks in predictable ways:
     source: `nix/providers.json` is generated from it by a test that fails when the committed file
     differs (`UPDATE_PROVIDERS_JSON=1` regenerates it). Home Manager links explicit managed files
     and subdirectories to coexist with user-owned state.
-- ADRs: [0026], [0027], [0028], [0029], [0033].
+- ADRs: [0027], [0028], [0029], [0033].
 
 ```mermaid
 flowchart LR
@@ -163,9 +163,9 @@ flowchart LR
 
 | Question                                              | Rejected alternative                                                              | Why it was rejected                                                                                                   |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Why not hand-written allow lists per agent?           | Separate provider lists, Bash path patterns in hooks                              | Lists drift between the hard boundary and the hook ([0008]).                                                          |
+| Why not hand-written allow lists per agent?           | Separate provider lists, Bash path patterns in hooks                              | Lists drift between the hard boundary and the hook ([0012]).                                                          |
 | Why not pin Codex CLI?                                | Pinning Codex in the dev shell, or adding it to required CI                       | Repository tests stay the source of truth, and Codex breakage is reported separately ([0001]).                        |
-| Why not vendor Herdr's hooks?                         | Vendored copies (ADR-0002), then a Herdr-specific generator (ADR-0003)            | Vendored files went stale, and each new tool needed its own integration ([0006]).                                     |
+| Why not vendor Herdr's hooks?                         | Vendored copies, then a Herdr-specific generator                                  | Vendored files went stale, and each new tool needed its own integration ([0006]).                                     |
 | Why not replace or deep-merge `settings.json`?        | Immutable symlink, recursive JSON merge, materializing all assets                 | Claude Code also writes the file; owning top-level keys keeps its state without weakening guardrails ([0016]).        |
 | Why not ship a personal profile?                      | An author-named built-in profile, or a mandatory profile repository               | Personal policy changes would force product releases ([0015]).                                                        |
 | Why not put Claude-only rules in the neutral file?    | Provider syntax in `command_permissions.json`, stripping only prefix-shaped rules | The source Claude settings become the authoritative home for Claude-only rules ([0018]).                              |
@@ -316,10 +316,10 @@ CodeQL analysis is not a workflow file: it runs through GitHub's CodeQL default 
 - **v0.9.2**: derived protected paths from every rendered provider file and kept source Claude
     permission rules during generation ([#140], [0018]).
 - **v0.9.3–v0.9.5**: added the opt-in agent GitHub token for the Claude sandbox and Codex shell
-    commands, refreshed from a GitHub App ([0019]–[0023]).
+    commands, refreshed from a GitHub App.
 - **v0.9.10**: added the DeepSeek Harness (dsh) provider with an embedded hook bridge ([0025]).
 - **v0.9.13**: ran Pi's shell and file tools inside srt and applied the secret path policy to the
-    Codex guarded filesystem and the Pi srt policy ([0030]).
+    Codex guarded filesystem and the Pi srt policy.
 - **Unreleased**: added the Antigravity provider with sandbox and path-permission guards ([0031]),
     and limited the harness to rendering and installing, removing the Pi srt extension, the agent
     GitHub token, and the generated protection of installed files ([0032]); rendered MCP servers
@@ -329,22 +329,17 @@ CodeQL analysis is not a workflow file: it runs through GitHub's CodeQL default 
 [0001]: adr/0001_separate_codex_conformance_from_required_ci.md
 [0004]: adr/0004_inject_external_skills_at_install_time.md
 [0006]: adr/0006_compose_external_hook_bundles.md
-[0008]: adr/0008_generate_runtime_protection_policy.md
 [0012]: adr/0012_name_provider_neutral_command_permissions.md
 [0014]: adr/0014_use_flat_profile_sources.md
 [0015]: adr/0015_separate_personal_agent_source.md
 [0016]: adr/0016_materialize_mutable_claude_settings.md
 [0017]: adr/0017_separate_output_and_runtime_roots.md
 [0018]: adr/0018_preserve_source_claude_permission_rules.md
-[0019]: adr/0019_opt_in_agent_github_token_in_claude_sandbox.md
-[0023]: adr/0023_default_codex_to_the_guarded_profile_with_the_agent_token.md
 [0024]: adr/0024_track_managed_codex_env_keys_in_a_sidecar.md
 [0025]: adr/0025_embed_the_dsh_hook_bridge.md
-[0026]: adr/0026_declare_providers_in_a_registry.md
 [0027]: adr/0027_declare_claude_and_codex_in_the_provider_registry.md
 [0028]: adr/0028_return_file_operations_as_values.md
 [0029]: adr/0029_declare_config_ownership_and_sync_with_one_engine.md
-[0030]: adr/0030_run_pi_file_operations_inside_srt.md
 [0031]: adr/0031_guard_antigravity_with_sandbox_and_path_permissions.md
 [0032]: adr/0032_limit_the_harness_to_rendering_and_installing.md
 [0033]: adr/0033_render_mcp_servers_from_one_declaration.md

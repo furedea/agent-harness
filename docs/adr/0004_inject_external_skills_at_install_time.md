@@ -1,8 +1,3 @@
----
-status: accepted
-date: 2026-08-09
----
-
 # ADR-0004: Inject external skills at install time
 
 In the context of agent-harness installing shared skills while upstream tools such as Herdr own
