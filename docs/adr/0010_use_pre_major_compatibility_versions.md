@@ -1,9 +1,3 @@
----
-status: accepted
-date: 2026-08-25
-supersedes: [ADR-0009]
----
-
 # ADR-0010: Use pre-major compatibility versions
 
 In the context of agent-harness remaining below 1.0 while its public CLI and Home Manager

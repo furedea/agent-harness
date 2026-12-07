@@ -114,7 +114,7 @@ jobs:
       codex_review_token: ${{ secrets.CODEX_REVIEW_TOKEN }}
 
   adr-lint:
-    uses: furedea/reusable-workflows/.github/workflows/adr-lint.yml@5e16a8d7d92a84a4392de97e3ccc1ccac9c8579b # v1.6.0
+    uses: furedea/reusable-workflows/.github/workflows/adr-lint.yml@bc856b7f4c07a2277919b5ef5417f6721abf469e # v2.0.0
     permissions:
       contents: read
     with:

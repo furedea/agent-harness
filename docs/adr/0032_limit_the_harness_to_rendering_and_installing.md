@@ -1,9 +1,3 @@
----
-status: accepted
-date: 2026-11-26
-supersedes: [ADR-0008, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0030, ADR-0031]
----
-
 # Limit the harness to rendering and installing
 
 ## Context and Problem Statement
@@ -11,11 +5,13 @@ supersedes: [ADR-0008, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0030, ADR-003
 agent-harness turns one neutral source into each harness's native files and installs them. Over
 time it also took on decisions that differ per user and products of their own
 ([#262](https://github.com/furedea/agent-harness/issues/262)): which installed files the agent may
-not edit (the protection inventory of ADR-0008 and the protection part of ADR-0031), how the agent
-authenticates to GitHub (the `github.agentToken` composition and the `github-app-token` subcommand
-of ADR-0019 to ADR-0023), and an srt integration that replaces Pi's tools (ADR-0030). These embed
+not edit (a protection inventory generated from the installed files, also rendered into the
+Antigravity rules), how the agent authenticates to GitHub (the `github.agentToken` composition and
+the `github-app-token` subcommand), and an srt integration that replaces Pi's tools. These embed
 policy in a rendering tool, add credentials handling and a sandbox implementation to its trust
-base, and override the source settings that ADR-0018 treats as authoritative. Where does each of
+base, and override the source settings that
+[Preserve source Claude permission rules](0018_preserve_source_claude_permission_rules.md) treats
+as authoritative. Where does each of
 them belong?
 
 ## Considered Options
@@ -42,14 +38,15 @@ anything the source cannot express.
     file tools that run outside it, written by the source. Token minting and refresh move to the
     user's system configuration, connected to the source only through `GH_CONFIG_DIR`. The Pi srt
     extension is removed without a replacement in this repository.
-- The removals land as separate changes, each superseding or amending the ADRs it retires.
+- The removals land as separate changes, each deleting or editing the ADRs it retires.
     Installing over an earlier release removes the files that release installed and this one no
     longer does, so a retired extension does not keep loading.
 
 ### Consequences
 
 - Good, because the source settings become the only authority for permissions again, without the
-    ADR-0018 exception, and the harness no longer touches App keys or tokens.
+    exception to
+    [Preserve source Claude permission rules](0018_preserve_source_claude_permission_rules.md), and the harness no longer touches App keys or tokens.
 - Good, because a harness root deny covers files added later, where an inventory of installed
     files has to be regenerated to cover them.
 - Bad, because each removal is a breaking change: consumers must add the equivalent source settings

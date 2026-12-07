@@ -27,7 +27,7 @@
 
 - 決定：agent-harness はソースが宣言したものを生成して配置する．何を保護し何を許すか，認証情報，サンドボックスの実装は，harness ではなくソースとユーザーのシステム設定が持つ．
 - 理由：共有の生成ツールに利用者ごとの方針を持たせると，ソースを正とする原則に例外が生まれる．書き込みの許可リストとハーネスのルートごとの拒否をソースに書けば，後から増えたファイルも生成したインベントリなしで守れる．
-- ADR: [0032]（[0008] を置き換える）．
+- ADR: [0032]．
 
 **3. Codex CLI への適合テストを必須チェックから外す．**
 
@@ -51,7 +51,7 @@
 
 - 判断：Claude，Codex，Devin，Hermes，pi，dsh の 6 つすべてを `ProviderSpec` に宣言し，Data / Functions / Capabilities に分ける．すべてのフィールドは，多くの provider が共有する 6 つの概念のどれかに属する．hook（`HookSpec`：スクリプト，登録先，ブリッジファイル），skill，instructions，コマンドルール，config（`ConfigSpec`：パス，生成のしかた，所有範囲を宣言する `ConfigSync`），MCP サーバー（`McpSpec`：`HookSpec` と同じ形で，登録先（config の中，2 つ目の `ConfigSpec` として同期する専用ファイル，スキルディレクトリのプラグイン）とリモートサーバーの書き方を持つ．`None` はサーバーを生成しない）である．hook はすべての provider が持つので必須とし，ほかの概念は `Option` にする．provider ごとの違いは，その provider だけのフィールドではなく enum の variant で表す．
 - 理由：パス，資産の出力先，同期の宣言を共有して一覧のずれを防ぎ，`HookRegistration` や `CommandRuleSpec` などの variant で違いを見える形にして網羅的に match する．一覧の並びは registry の順序に従う．Rust を唯一の source とし，`nix/providers.json` はそこから生成する．コミット済みのファイルと差があるとテストが失敗し，`UPDATE_PROVIDERS_JSON=1` で再生成できる．Home Manager は管理対象のファイルとサブディレクトリを明示してリンクする．
-- ADR: [0026]，[0027]，[0028]，[0029]，[0033]．
+- ADR: [0027]，[0028]，[0029]，[0033]．
 
 ```mermaid
 flowchart LR
@@ -108,9 +108,9 @@ flowchart LR
 
 | 問い                                                                     | 退けた案                                                                                  | 退けた理由                                                                                                                 |
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| エージェントごとに許可リストを手書きしないのはなぜか                     | プロバイダごとのリスト，フック内の Bash のパスパターン                                    | ハードな境界とフックの間でリストがずれる（[0008]）．                                                                       |
+| エージェントごとに許可リストを手書きしないのはなぜか                     | プロバイダごとのリスト，フック内の Bash のパスパターン                                    | ハードな境界とフックの間でリストがずれる（[0012]）．                                                                       |
 | Codex CLI を固定しないのはなぜか                                         | 開発シェルで Codex を固定する，必須 CI に含める                                           | リポジトリのテストを正の基準に保ち，Codex の破損は別に報告する（[0001]）．                                                 |
-| Herdr のフックを vendoring しないのはなぜか                              | vendoring したコピー（ADR-0002），次に Herdr 専用のジェネレータ（ADR-0003）               | vendoring したファイルが古くなり，新しいツールのたびに専用の連携が必要になった（[0006]）．                                 |
+| Herdr のフックを vendoring しないのはなぜか                              | vendoring したコピー，次に Herdr 専用のジェネレータ                                       | vendoring したファイルが古くなり，新しいツールのたびに専用の連携が必要になった（[0006]）．                                 |
 | `settings.json` を置き換えるか深くマージしないのはなぜか                 | 不変のシンボリックリンク，再帰的な JSON マージ，すべての資産の実体化                      | Claude Code もこのファイルに書き込む．トップレベルのキーを所有すれば，その状態を残しつつガードレールを弱めない（[0016]）． |
 | 個人のプロファイルを同梱しないのはなぜか                                 | 作者名の組み込みプロファイル，必須のプロファイル用リポジトリ                              | 個人のポリシー変更のたびに製品のリリースが必要になる（[0015]）．                                                           |
 | Claude 専用のルールを中立なファイルに書かないのはなぜか                  | `command_permissions.json` にプロバイダの構文を入れる，プレフィックス形のルールだけを除く | ソースの Claude 設定を Claude 専用ルールの正式な置き場所にする（[0018]）．                                                 |
@@ -215,31 +215,26 @@ CodeQL による解析はワークフローファイルではなく，GitHub の
 - **v0.7.0**: Herdr 専用の連携を取り除き，外部のフックを合成する手段を v0.6.0 で追加した汎用のフックバンドルに一本化した（[0006]）．
 - **v0.8.0**: 個人の設定を製品から切り離し，フラットなソースツリーを採用し，command policy を command permissions に改名した（[0012]，[0014]，[0015]）．
 - **v0.9.2**: 生成するすべてのプロバイダのファイルから保護パスを導出し，生成時にソースの Claude 権限ルールを残すようにした（[#140]，[0018]）．
-- **v0.9.3–v0.9.5**: Claude サンドボックスと Codex のシェルコマンドのためのオプトインのエージェント用 GitHub トークンを追加し，GitHub App から更新するようにした（[0019]–[0023]）．
+- **v0.9.3–v0.9.5**: Claude サンドボックスと Codex のシェルコマンドのためのオプトインのエージェント用 GitHub トークンを追加し，GitHub App から更新するようにした．
 - **v0.9.10**: DeepSeek Harness（dsh）プロバイダを，埋め込みのフックブリッジ付きで追加した（[0025]）．
-- **v0.9.13**: Pi のシェルとファイルのツールを srt の内側で動かし，秘密パスポリシーを Codex のガード用ファイルシステムと Pi の srt ポリシーに適用した（[0030]）．
+- **v0.9.13**: Pi のシェルとファイルのツールを srt の内側で動かし，秘密パスポリシーを Codex のガード用ファイルシステムと Pi の srt ポリシーに適用した．
 - **Unreleased**: Antigravity プロバイダを，サンドボックスとパス権限によるガード付きで追加した（[0031]）．また harness を生成と配置に限定し，Pi の srt 拡張，エージェント用 GitHub トークン，インストールしたファイルの生成による保護を削除した（[0032]）．さらに，ソースに 1 回だけ宣言した MCP サーバーを Claude Code と Codex に生成するようにした（[0033]）．
 
 [#140]: https://github.com/furedea/agent-harness/pull/140
 [0001]: adr/0001_separate_codex_conformance_from_required_ci.md
 [0004]: adr/0004_inject_external_skills_at_install_time.md
 [0006]: adr/0006_compose_external_hook_bundles.md
-[0008]: adr/0008_generate_runtime_protection_policy.md
 [0012]: adr/0012_name_provider_neutral_command_permissions.md
 [0014]: adr/0014_use_flat_profile_sources.md
 [0015]: adr/0015_separate_personal_agent_source.md
 [0016]: adr/0016_materialize_mutable_claude_settings.md
 [0017]: adr/0017_separate_output_and_runtime_roots.md
 [0018]: adr/0018_preserve_source_claude_permission_rules.md
-[0019]: adr/0019_opt_in_agent_github_token_in_claude_sandbox.md
-[0023]: adr/0023_default_codex_to_the_guarded_profile_with_the_agent_token.md
 [0024]: adr/0024_track_managed_codex_env_keys_in_a_sidecar.md
 [0025]: adr/0025_embed_the_dsh_hook_bridge.md
-[0026]: adr/0026_declare_providers_in_a_registry.md
 [0027]: adr/0027_declare_claude_and_codex_in_the_provider_registry.md
 [0028]: adr/0028_return_file_operations_as_values.md
 [0029]: adr/0029_declare_config_ownership_and_sync_with_one_engine.md
-[0030]: adr/0030_run_pi_file_operations_inside_srt.md
 [0031]: adr/0031_guard_antigravity_with_sandbox_and_path_permissions.md
 [0032]: adr/0032_limit_the_harness_to_rendering_and_installing.md
 [0033]: adr/0033_render_mcp_servers_from_one_declaration.md

@@ -1,8 +1,3 @@
----
-status: accepted
-date: 2026-08-29
----
-
 # ADR-0016: Materialize mutable Claude settings
 
 In the context of deploying generated Claude Code settings through Home Manager while Claude Code

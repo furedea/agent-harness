@@ -1,8 +1,3 @@
----
-status: accepted
-date: 2026-11-05
----
-
 # ADR-0025: Embed the dsh hook bridge
 
 In the context of adding DeepSeek Harness hooks ([#187](https://github.com/furedea/agent-harness/issues/187)),

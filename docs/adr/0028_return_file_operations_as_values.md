@@ -1,12 +1,3 @@
----
-status: accepted
-date: 2026-11-12
-amended:
-  - "2026-11-12: computation does not read either"
-  - "2026-11-12: the boundary parses the source into a typed model"
-  - "2026-11-27: FileMode::Private and the github_app module are removed with the agent GitHub token (ADR-0032); the port has Standard and Bits modes, and github_app is no longer an imperative reader"
----
-
 # ADR-0028: Return file operations as values
 
 In the context of three filesystem paths with different guarantees (`filesystem.rs`, `fs_ops.rs`,
@@ -33,8 +24,7 @@ receives a typed value instead of a bag of files.
     and removes the directories it created. The staging directory and `config sync` use the same path,
     so atomicity no longer differs by caller.
 - **One port.** `shell::io` holds the filesystem trait and its real implementation. Its contract:
-    nothing is written in place; `FileMode::Standard` files get the process's default mode,
-    `FileMode::Private` files are `0600` in `0700` directories (GitHub App token files), and
+    nothing is written in place; `FileMode::Standard` files get the process's default mode, and
     `FileMode::Bits` reproduces a packaged file exactly. Copies keep their source's permission bits,
     and a regular file that already exists keeps its own bits when replaced, so a sync never widens
     a config the user restricted (one holding API keys, say). Before this change every installed
@@ -100,7 +90,6 @@ outputs. The same split now covers reads.
   The loader walks a symlinked directory one hop and never a symlink met inside it, and
   `regular_files` skips what lies behind a symlink, as the directory walk it replaced did, so a
   profile may share a `hooks` directory without its protected paths vanishing.
-- **Stages reload.** *(Superseded by the second amendment: the install is planned in one pass.)*
 - **The ban.** `clippy.toml` also bans `std::fs::{read, read_to_string, read_dir, metadata,
   symlink_metadata, canonicalize, read_link}`, `Path::{exists, try_exists, is_file, is_dir,
   is_symlink, metadata, symlink_metadata, read_dir, read_link, canonicalize}`,
@@ -110,8 +99,7 @@ outputs. The same split now covers reads.
 - **Who may read.** `shell::load` and `shell::io` are the port. The remaining imperative modules
   lift the ban for themselves with `#![expect(clippy::disallowed_methods, reason = "...")]`: `cli`
   (`HOME`), `source` (environment, working directory, executable), `runtime` (`PATH` and file
-  modes), `github_app` (the key and the `gh` config it renews), `shell::hook_bundle` (it runs the
-  installers), and `build.rs`. This is smaller than routing each through the port: their reads are
+  modes), `shell::hook_bundle` (it runs the installers), and `build.rs`. This is smaller than routing each through the port: their reads are
   the point of the module, not an input to a computation, and `expect` fails to compile when one
   stops reading.
 
