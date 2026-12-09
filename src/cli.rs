@@ -246,7 +246,6 @@ struct VerifyArgs {
 }
 
 impl VerifyArgs {
-    /// The providers whose files verification requires: those named, or every provider.
     fn selected_providers(&self) -> Vec<&'static ProviderSpec> {
         match self.providers.as_slice() {
             [] => PROVIDERS.iter().collect(),
