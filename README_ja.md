@@ -385,7 +385,7 @@ Devin の設定の同期は管理対象のトップレベルキーを置き換�
 
 `sync-config --provider dsh` は，ユーザー所有の dsh プロファイルの `~/.dsh/profiles/<profile>/package.json` にブリッジバンドルを登録する．プロファイル名は Home Manager のオプション `dsh.profile` で指定し（既定は `web`）．この同期が管理するのは `dependencies` のエントリで，`dsh.profile.bundles` にはバンドルを 1 回だけ追加する．dsh がまだ作成していないプロファイルはスキップする．ブリッジの設計は [ADR-0025](docs/adr/0025_embed_the_dsh_hook_bridge.md) に記録している．
 
-`verify` は，解決したソースの manifest が宣言する必要なパスと実行時コマンドを確認する．インストールされたファイルの内容を選んだソースと比較はしない．`--provider` で確認するプロバイダを指定しない限り，すべてのプロバイダのパスを必須とする．`--provider` はプロバイダごとに繰り返す．プロバイダを無効にした Home Manager のインストールでは，`enabledProviders` の各 ID を渡す．
+`verify` は，解決したソースの manifest が宣言する必要なパスと実行時コマンドを確認する．インストールされたファイルの内容を選んだソースと比較はしない．`--provider` で確認するプロバイダを指定しない限り，すべてのプロバイダのパスを必須とする．`--provider` はプロバイダごとに繰り返す．プロバイダを無効にした Home Manager のインストールでは，`enabledProviders` の各 ID を渡す．この一覧が空のときはどのプロバイダもインストールされていないので，`verify` を実行しない．`--provider` なしの `verify` はすべてのプロバイダを必須にする．
 
 ```bash
 agent-harness verify --prefix "$HOME" --provider claude --provider codex

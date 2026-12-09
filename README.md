@@ -502,7 +502,9 @@ that dsh has not created yet. The bridge design is recorded in
 `verify` checks the required paths and runtime commands declared by the resolved source manifest. It
 does not compare installed file contents with the selected source. It requires the paths of every
 provider unless `--provider` names the ones to check; repeat it for each provider. A Home Manager
-installation that disables providers passes each id in `enabledProviders`:
+installation that disables providers passes each id in `enabledProviders`. When that list is
+empty no provider is installed, so do not run `verify`: without `--provider` it requires every
+provider:
 
 ```bash
 agent-harness verify --prefix "$HOME" --provider claude --provider codex
