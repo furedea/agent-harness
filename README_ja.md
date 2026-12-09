@@ -307,6 +307,7 @@ nix run github:furedea/agent-harness -- verify --prefix "$HOME"
 | `antigravity.enable` | `true`                 | Antigravity のファイル（`~/.gemini/config`，`agy` の settings の権限）をインストールする．                |
 | `dsh.enable`         | `true`                 | DeepSeek Harness のファイルをインストールする．                                                           |
 | `dsh.profile`        | `"web"`                | フックバンドルを登録する，ユーザー所有の dsh プロファイル．                                               |
+| `enabledProviders`   | 読み取り専用           | 有効なプロバイダの ID の一覧．`verify --provider` に渡す．                                                |
 
 生成されたフック配線と Bash のコマンド権限は，プロバイダ設定のマージ後も harness の管理下に残る．これにより，設定のオーバーレイが強制力を黙って取り除くことを防ぐ．harness はインストールしたファイルを保護しない．保護はソースの設定に書く．たとえばサンドボックスの書き込みの許可リストと，`Edit(~/.claude/**)` のようなハーネスのルートごとの拒否である（[ADR-0032](docs/adr/0032_limit_the_harness_to_rendering_and_installing.md)）．プロバイダの `enable` を `false` にすると，そのプロバイダのファイルはインストールされない．
 
@@ -384,7 +385,11 @@ Devin の設定の同期は管理対象のトップレベルキーを置き換�
 
 `sync-config --provider dsh` は，ユーザー所有の dsh プロファイルの `~/.dsh/profiles/<profile>/package.json` にブリッジバンドルを登録する．プロファイル名は Home Manager のオプション `dsh.profile` で指定し（既定は `web`）．この同期が管理するのは `dependencies` のエントリで，`dsh.profile.bundles` にはバンドルを 1 回だけ追加する．dsh がまだ作成していないプロファイルはスキップする．ブリッジの設計は [ADR-0025](docs/adr/0025_embed_the_dsh_hook_bridge.md) に記録している．
 
-`verify` は，解決したソースの manifest が宣言する必要なパスと実行時コマンドを確認する．インストールされたファイルの内容を選んだソースと比較はしない．
+`verify` は，解決したソースの manifest が宣言する必要なパスと実行時コマンドを確認する．インストールされたファイルの内容を選んだソースと比較はしない．`--provider` で確認するプロバイダを指定しない限り，すべてのプロバイダのパスを必須とする．`--provider` はプロバイダごとに繰り返す．プロバイダを無効にした Home Manager のインストールでは，`enabledProviders` の各 ID を渡す．
+
+```bash
+agent-harness verify --prefix "$HOME" --provider claude --provider codex
+```
 
 ## 使い方
 

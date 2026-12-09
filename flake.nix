@@ -84,6 +84,12 @@
             tree = completeSource;
           };
 
+          home-manager-enabled-providers = import ./tests/home_manager_enabled_providers.nix {
+            agentHarnessModule = self.homeManagerModules.default;
+            inherit home-manager pkgs;
+            source = completeSource;
+          };
+
           removed-github-options = import ./tests/removed_github_options.nix {
             agentHarnessModule = self.homeManagerModules.default;
             inherit home-manager pkgs;

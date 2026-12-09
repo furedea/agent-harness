@@ -381,6 +381,7 @@ The module interface is:
 | `dsh.enable`         | `true`        | Install DeepSeek Harness files.                                             |
 | `antigravity.enable` | `true`        | Install Antigravity files (`~/.gemini/config`, `agy` settings permissions). |
 | `dsh.profile`        | `"web"`       | User-owned dsh profile that registers the hook bundle.                      |
+| `enabledProviders`   | read-only     | Ids of the enabled providers, for `verify --provider`.                      |
 
 Generated hook wiring and Bash command permissions remain harness-managed after the provider
 settings merge. This prevents a settings overlay from silently removing enforcement. The harness
@@ -499,7 +500,13 @@ that dsh has not created yet. The bridge design is recorded in
 [ADR-0025](docs/adr/0025_embed_the_dsh_hook_bridge.md).
 
 `verify` checks the required paths and runtime commands declared by the resolved source manifest. It
-does not compare installed file contents with the selected source.
+does not compare installed file contents with the selected source. It requires the paths of every
+provider unless `--provider` names the ones to check; repeat it for each provider. A Home Manager
+installation that disables providers passes each id in `enabledProviders`:
+
+```bash
+agent-harness verify --prefix "$HOME" --provider claude --provider codex
+```
 
 ## Usage
 

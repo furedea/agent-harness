@@ -178,18 +178,24 @@ impl<'a> InstalledLayout<'a> {
     }
 
     /// Files that verification requires to exist.
-    pub(crate) fn verified_files_for(self, providers: &[ProviderSpec]) -> Vec<PathBuf> {
+    pub(crate) fn verified_files_for<'s>(
+        self,
+        providers: impl IntoIterator<Item = &'s ProviderSpec>,
+    ) -> Vec<PathBuf> {
         providers
-            .iter()
+            .into_iter()
             .flat_map(verified_files)
             .map(|path| self.root.join(path))
             .collect()
     }
 
     /// Skill directories that verification requires, which rendering produces itself.
-    pub(crate) fn verified_directories_for(self, providers: &[ProviderSpec]) -> Vec<PathBuf> {
+    pub(crate) fn verified_directories_for<'s>(
+        self,
+        providers: impl IntoIterator<Item = &'s ProviderSpec>,
+    ) -> Vec<PathBuf> {
         providers
-            .iter()
+            .into_iter()
             .filter_map(|spec| spec.skill)
             .filter(|skill| !matches!(skill.source, SkillSource::CopyRendered(_)))
             .map(|skill| self.root.join(skill.destination))
