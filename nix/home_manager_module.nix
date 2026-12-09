@@ -271,10 +271,10 @@ in
     enabledProviders = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       readOnly = true;
-      default = map (provider: provider.id) (
-        builtins.filter (provider: cfg.${provider.id}.enable) providers
+      default = lib.optionals cfg.enable (
+        map (provider: provider.id) (builtins.filter (provider: cfg.${provider.id}.enable) providers)
       );
-      defaultText = lib.literalMD "the ids of the providers whose `enable` is true";
+      defaultText = lib.literalMD "the ids of the providers whose `enable` is true, or none when `enable` is false";
       description = ''
         Ids of the providers this configuration installs. Pass each to
         `agent-harness verify --provider` so verification skips the files of disabled providers.
