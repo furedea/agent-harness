@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.10.3](https://github.com/furedea/agent-harness/compare/agent-harness-v0.10.2...agent-harness-v0.10.3) (2026-12-09)
+
+
+### Features
+
+* **verify:** check only the providers an installation enables ([#278](https://github.com/furedea/agent-harness/issues/278)) ([f3151da](https://github.com/furedea/agent-harness/commit/f3151da6a2446015d35bdc95d0d95f700d2357f7))
+
+
+### Bug Fixes
+
+* **deps:** update yanked serde crates to 1.0.230 ([#279](https://github.com/furedea/agent-harness/issues/279)) ([17b77c5](https://github.com/furedea/agent-harness/commit/17b77c5aaa74eb79b1f67914894f7967cad8817f))
+
 ## [0.10.2](https://github.com/furedea/agent-harness/compare/agent-harness-v0.10.1...agent-harness-v0.10.2) (2026-12-07)
 
 

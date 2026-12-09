@@ -1,6 +1,6 @@
 [package]
 name = "agent-harness"
-version = "0.10.2"
+version = "0.10.3"
 edition = "2024"
 homepage = "https://github.com/furedea/agent-harness"
 license = "MIT"
