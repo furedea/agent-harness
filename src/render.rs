@@ -209,11 +209,12 @@ fn asset_op(asset: &HookAsset, target: &Path) -> FileOp {
     }
 }
 
-pub(crate) fn verify(root: &Path) -> Result<()> {
+/// Checks that the files and directories of `providers` are installed under `root`.
+pub(crate) fn verify(root: &Path, providers: &[&ProviderSpec]) -> Result<()> {
     let installed = InstalledLayout::new(root);
     verify_paths(
-        &installed.verified_files_for(PROVIDERS),
-        &installed.verified_directories_for(PROVIDERS),
+        &installed.verified_files_for(providers.iter().copied()),
+        &installed.verified_directories_for(providers.iter().copied()),
     )
 }
 

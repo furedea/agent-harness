@@ -18,7 +18,7 @@ use crate::{
     profile::Profile,
     provider::{
         renderer::SkillsDirectory,
-        spec::{PROVIDERS, ProviderId, SyncedFile},
+        spec::{PROVIDERS, ProviderId, ProviderSpec, SyncedFile},
     },
     render::{self, RenderRequest},
     runtime,
@@ -239,6 +239,19 @@ struct VerifyArgs {
 
     #[arg(long)]
     prefix: Option<PathBuf>,
+
+    /// Check only this provider's files; repeat for more. Every provider when omitted.
+    #[arg(long = "provider", value_enum, value_name = "PROVIDER")]
+    providers: Vec<ProviderId>,
+}
+
+impl VerifyArgs {
+    fn selected_providers(&self) -> Vec<&'static ProviderSpec> {
+        match self.providers.as_slice() {
+            [] => PROVIDERS.iter().collect(),
+            ids => ids.iter().map(|id| id.spec()).collect(),
+        }
+    }
 }
 
 /// Parse CLI arguments and execute the selected command.
@@ -280,9 +293,10 @@ pub fn run() -> Result<()> {
         Command::SyncHermesConfig(args) => sync_file(ProviderId::Hermes, SyncedFile::Config, &args),
         Command::SyncDshConfig(args) => sync_file(ProviderId::Dsh, SyncedFile::Config, &args),
         Command::Verify(args) => {
+            let providers = args.selected_providers();
             let source = load_resolved_source(args.source, &[], profile)?;
             let prefix = resolve_prefix(args.prefix)?;
-            render::verify(&prefix)?;
+            render::verify(&prefix, &providers)?;
             runtime::verify(&source)
         }
     }

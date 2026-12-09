@@ -85,10 +85,10 @@ fn verify_rejects_a_missing_codex_config() -> Result<()> {
     let out = root.join("out");
     write_minimal_source(&source)?;
     install_home(&source, &out)?;
-    verify(&out)?;
+    verify_all(&out)?;
     crate::shell::fixtures::remove_file(out.join(".codex/config.toml"))?;
 
-    let error = verify(&out).unwrap_err();
+    let error = verify_all(&out).unwrap_err();
 
     assert!(error.to_string().contains(".codex/config.toml"));
     crate::shell::fixtures::remove_dir_all(root)?;
@@ -113,6 +113,10 @@ fn install_preserves_existing_files_when_source_generation_fails() -> Result<()>
     assert_eq!(installed_contents(&out)?, before);
     crate::shell::fixtures::remove_dir_all(root)?;
     Ok(())
+}
+
+fn verify_all(out: &Path) -> Result<()> {
+    verify(out, &PROVIDERS.iter().collect::<Vec<_>>())
 }
 
 fn install_home(source: &Path, out: &Path) -> Result<()> {
@@ -153,7 +157,7 @@ fn verify_rejects_required_paths_with_the_wrong_file_type() -> Result<()> {
     let replace_with_file = |path: &Path| crate::shell::fixtures::write(path, "not a directory");
     assert_verify_rejects(&out, ".claude/settings.json", replace_with_directory)?;
     assert_verify_rejects(&out, ".codex/skills", replace_with_file)?;
-    verify(&out)?;
+    verify_all(&out)?;
     crate::shell::fixtures::remove_dir_all(root)?;
     Ok(())
 }
@@ -168,7 +172,7 @@ fn assert_verify_rejects(
     crate::shell::fixtures::rename(&path, &backup)?;
     replace(&path)?;
 
-    let error = verify(out).unwrap_err();
+    let error = verify_all(out).unwrap_err();
 
     assert!(error.to_string().contains(relative));
     crate::shell::fixtures::remove_dir(&path)
