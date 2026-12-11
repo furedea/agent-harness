@@ -17,11 +17,6 @@ defaults:
     shell: nix develop .#ci --command bash -eo pipefail {0}
 
 jobs:
-  nix-lint:
-    uses: furedea/reusable-workflows/.github/workflows/nix-lint.yml@bc856b7f4c07a2277919b5ef5417f6721abf469e # v2.0.0
-    permissions:
-      contents: read
-
   static-checks:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -34,13 +29,10 @@ jobs:
           persist-credentials: false
 
       - name: Set up Nix
-        uses: furedea/reusable-workflows/.github/actions/nix-setup@bc856b7f4c07a2277919b5ef5417f6721abf469e # v2.0.0
+        uses: furedea/reusable-workflows/.github/actions/nix-setup@d7f40c69bf95cfe3de9bece6cf244ccdd292b448 # v3.0.0
 
       - name: Run clippy
         run: cargo clippy --all-targets -- -D warnings
-
-      - name: Run rustfmt
-        run: cargo fmt --check
 
       - name: Run cargo-machete
         run: cargo machete
@@ -57,7 +49,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Nix
-        uses: furedea/reusable-workflows/.github/actions/nix-setup@bc856b7f4c07a2277919b5ef5417f6721abf469e # v2.0.0
+        uses: furedea/reusable-workflows/.github/actions/nix-setup@d7f40c69bf95cfe3de9bece6cf244ccdd292b448 # v3.0.0
         with:
           save: false
 
@@ -76,31 +68,31 @@ jobs:
           persist-credentials: false
 
       - name: Set up Nix
-        uses: furedea/reusable-workflows/.github/actions/nix-setup@bc856b7f4c07a2277919b5ef5417f6721abf469e # v2.0.0
+        uses: furedea/reusable-workflows/.github/actions/nix-setup@d7f40c69bf95cfe3de9bece6cf244ccdd292b448 # v3.0.0
         with:
           save: false
 
       - name: Run cargo-deny
         run: cargo deny check
 
-  gha-lint:
-    uses: furedea/reusable-workflows/.github/workflows/gha-lint.yml@bc856b7f4c07a2277919b5ef5417f6721abf469e # v2.0.0
+  gha-audit:
+    uses: furedea/reusable-workflows/.github/workflows/gha-audit.yml@d7f40c69bf95cfe3de9bece6cf244ccdd292b448 # v3.0.0
     permissions:
       actions: read
       contents: read
 
   dependency-review:
-    uses: furedea/reusable-workflows/.github/workflows/dependency-review.yml@bc856b7f4c07a2277919b5ef5417f6721abf469e # v2.0.0
+    uses: furedea/reusable-workflows/.github/workflows/dependency-review.yml@d7f40c69bf95cfe3de9bece6cf244ccdd292b448 # v3.0.0
     permissions:
       contents: read
 
   nix-check:
-    uses: furedea/reusable-workflows/.github/workflows/nix-check.yml@bc856b7f4c07a2277919b5ef5417f6721abf469e # v2.0.0
+    uses: furedea/reusable-workflows/.github/workflows/nix-check.yml@d7f40c69bf95cfe3de9bece6cf244ccdd292b448 # v3.0.0
     permissions:
       contents: read
 
   claude-review:
-    uses: furedea/reusable-workflows/.github/workflows/claude-review.yml@bc856b7f4c07a2277919b5ef5417f6721abf469e # v2.0.0
+    uses: furedea/reusable-workflows/.github/workflows/claude-review.yml@d7f40c69bf95cfe3de9bece6cf244ccdd292b448 # v3.0.0
     permissions:
       contents: read
       pull-requests: write
@@ -108,20 +100,20 @@ jobs:
       claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
   codex-review:
-    uses: furedea/reusable-workflows/.github/workflows/codex-review.yml@bc856b7f4c07a2277919b5ef5417f6721abf469e # v2.0.0
+    uses: furedea/reusable-workflows/.github/workflows/codex-review.yml@d7f40c69bf95cfe3de9bece6cf244ccdd292b448 # v3.0.0
     permissions: {}
     secrets:
       codex_review_token: ${{ secrets.CODEX_REVIEW_TOKEN }}
 
   adr-lint:
-    uses: furedea/reusable-workflows/.github/workflows/adr-lint.yml@bc856b7f4c07a2277919b5ef5417f6721abf469e # v2.0.0
+    uses: furedea/reusable-workflows/.github/workflows/adr-lint.yml@d7f40c69bf95cfe3de9bece6cf244ccdd292b448 # v3.0.0
     permissions:
       contents: read
     with:
       madr-from: 31
 
   ast-grep:
-    uses: furedea/reusable-workflows/.github/workflows/ast-grep.yml@bc856b7f4c07a2277919b5ef5417f6721abf469e # v2.0.0
+    uses: furedea/reusable-workflows/.github/workflows/ast-grep.yml@d7f40c69bf95cfe3de9bece6cf244ccdd292b448 # v3.0.0
     permissions:
       contents: read
       pull-requests: read
@@ -129,11 +121,10 @@ jobs:
   all-green:
     if: always()
     needs:
-      - nix-lint
       - static-checks
       - test
       - rust-audit
-      - gha-lint
+      - gha-audit
       - dependency-review
       - nix-check
       - claude-review

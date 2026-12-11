@@ -37,27 +37,32 @@
         "type": "github"
       }
     },
-    "nixpkgs-unstable": {
-      "locked": {
-        "lastModified": 1792116957,
-        "narHash": "sha256-EjZqHKObBfIOeHZnMRVV87HB3pPq/WBkmRJWyFxmZu8=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "f20cd90e28fe0403873f473b29e42662cd86e8c4",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "nixpkgs-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
     "root": {
       "inputs": {
         "home-manager": "home-manager",
         "nixpkgs": "nixpkgs",
-        "nixpkgs-unstable": "nixpkgs-unstable"
+        "treefmt-config": "treefmt-config"
+      }
+    },
+    "treefmt-config": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796918871,
+        "narHash": "sha256-2whFLK4GA7sgT/0cd7vyOqWdZRzsdU+8dHMoicIDNRg=",
+        "owner": "furedea",
+        "repo": "treefmt-config",
+        "rev": "2a83be66145362a17a1ca18f59f6a80f161bc178",
+        "type": "github"
+      },
+      "original": {
+        "owner": "furedea",
+        "ref": "v0.1.1",
+        "repo": "treefmt-config",
+        "type": "github"
       }
     }
   },

@@ -15,18 +15,18 @@ hooks, so `hook` is required; the other concepts are an `Option` that is `None` 
 not have them, instead of a `None` variant inside each type.
 
 - **Hook** (`HookSpec`): the source and installed scripts directory, the registration
-  (`HookRegistration`: `InSettings(path)` for Claude, `File(path)` for the others), the file
-  external hook bundles write to, and the bridge files the hook runtime needs (embedded assets, with
-  an optional directory published as a whole).
+    (`HookRegistration`: `InSettings(path)` for Claude, `File(path)` for the others), the file
+    external hook bundles write to, and the bridge files the hook runtime needs (embedded assets, with
+    an optional directory published as a whole).
 - **Skill** (`SkillSpec`): the destination and a `SkillSource` variant.
 - **Instructions**: the installed `CLAUDE.md` or `AGENTS.md`.
 - **Command rule** (`CommandRuleSpec`): `DevinHookBlock`, `ClaudeRules` (generated permission and
-  protected-path files, plus the source files verification requires), or `CodexExecpolicy` (one
-  rules file). It replaces a flag and three file lists.
+    protected-path files, plus the source files verification requires), or `CodexExecpolicy` (one
+    rules file). It replaces a flag and three file lists.
 - **Config** (`ConfigSpec`): the managed config path and its `ConfigSync` kind, plus the source
-  directories the config refers to (Claude's statusline). Claude's `settings.json` and Devin's
-  `config.json` are both hook registration and config; the registry states that and publishes the
-  file once.
+    directories the config refers to (Claude's statusline). Claude's `settings.json` and Devin's
+    `config.json` are both hook registration and config; the registry states that and publishes the
+    file once.
 
 `ConfigSync` gains `MergeClaudeSettings` and `MergeToml` next to the existing kinds, so the registry
 declares the sync kind while `config_sync` and `ProviderRenderer` own the content.

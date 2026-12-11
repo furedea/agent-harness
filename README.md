@@ -197,13 +197,13 @@ The harness writes the values as they are into provider files, so never put a cr
 A server that needs one reads it from its own environment, or its `command` is a wrapper script
 that fetches the credential (for example from the system keychain) and starts the server.
 
-| Provider    | Rendered into                                                          | A remote server is written as     | Servers you added yourself                           |
-| ----------- | ---------------------------------------------------------------------- | --------------------------------- | ---------------------------------------------------- |
-| Claude Code | the plugin `~/.claude/skills/agent-harness/.claude-plugin/plugin.json` | `type: "http"`, `url`             | stay in `~/.claude.json`, which is never touched     |
-| Codex       | `[mcp_servers.<name>]` in `~/.codex/config.toml`                       | `url`                             | stay; only servers a previous sync wrote are removed |
-| Devin       | `mcpServers` in `~/.config/devin/mcp_config.json`                      | `url`, `transport: "http"`        | stay; only servers a previous sync wrote are removed |
-| Hermes      | `mcp_servers` in `~/.hermes/config.yaml`                               | `url`                             | stay; only servers a previous sync wrote are removed |
-| Antigravity | `mcpServers` in `~/.gemini/config/mcp_config.json`                     | `serverUrl`                       | stay; only servers a previous sync wrote are removed |
+| Provider    | Rendered into                                                          | A remote server is written as | Servers you added yourself                           |
+| ----------- | ---------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------- |
+| Claude Code | the plugin `~/.claude/skills/agent-harness/.claude-plugin/plugin.json` | `type: "http"`, `url`         | stay in `~/.claude.json`, which is never touched     |
+| Codex       | `[mcp_servers.<name>]` in `~/.codex/config.toml`                       | `url`                         | stay; only servers a previous sync wrote are removed |
+| Devin       | `mcpServers` in `~/.config/devin/mcp_config.json`                      | `url`, `transport: "http"`    | stay; only servers a previous sync wrote are removed |
+| Hermes      | `mcp_servers` in `~/.hermes/config.yaml`                               | `url`                         | stay; only servers a previous sync wrote are removed |
+| Antigravity | `mcpServers` in `~/.gemini/config/mcp_config.json`                     | `serverUrl`                   | stay; only servers a previous sync wrote are removed |
 
 Claude Code loads the plugin from the skills directory in place and never writes to it, so a sync
 never races the running agent for `~/.claude.json`. It names the tools
@@ -413,39 +413,39 @@ sha256sum -c agent-harness-x86_64-unknown-linux-musl.tar.xz.sha256
 `agent-harness install --prefix "$HOME"` writes the rendered harness into the Claude Code, Codex,
 Devin, Hermes Agent, pi, and dsh config directories.
 
-| Path                                                 | Purpose                                      |
-| ---------------------------------------------------- | -------------------------------------------- |
-| `~/.codex/AGENTS.md`                                 | Codex agent instructions                     |
-| `~/.codex/config.toml`                               | Managed Codex config                         |
-| `~/.codex/hooks.json`                                | Codex hook wiring                            |
-| `~/.codex/hooks/`                                    | Codex hook adapters                          |
-| `~/.codex/rules/default.rules`                       | Codex command permissions                    |
-| `~/.codex/skills/`                                   | Rendered Codex skills                        |
-| `~/.claude/CLAUDE.md`                                | Claude Code agent instructions               |
-| `~/.claude/settings.json`                            | Claude Code settings                         |
-| `~/.claude/hooks/`                                   | Claude Code hooks and policy guards          |
-| `~/.claude/skills/`                                  | Rendered Claude Code skills                  |
-| `~/.claude/skills/agent-harness/`                    | Claude Code plugin with the MCP servers      |
-| `~/.claude/statusline/`                              | Claude Code status line command              |
-| `~/.devin/hooks/`                                    | Devin hook adapters                          |
-| `~/.config/devin/config.json`                        | Devin hooks and command permissions          |
-| `~/.config/devin/mcp_config.json`                    | Devin MCP servers, synced into the real file |
-| `~/.hermes/hooks.json`                               | Hermes Agent hook manifest                   |
-| `~/.hermes/hooks/`                                   | Hermes Agent hook adapters                   |
-| `~/.hermes/plugins/agent-harness-hooks/`             | Hermes Agent plugin that runs the manifest   |
-| `~/.hermes/managed-config.yaml`                      | Hermes Agent keys to sync into `config.yaml` |
-| `~/.pi/agent/AGENTS.md`                              | Shared agent instructions                    |
-| `~/.pi/agent/skills/`                                | Skills with Claude-compatible frontmatter    |
-| `~/.pi/agent/settings.json`                          | Managed model defaults merged with user keys |
-| `~/.pi/agent/hooks.json`                             | pi hook manifest                             |
-| `~/.pi/agent/extensions/hook_bridge.ts`              | pi extension that runs the manifest          |
-| `~/.pi/hooks/`                                       | pi hook adapters                             |
-| `~/.dsh/AGENTS.md`                                   | dsh agent instructions                       |
-| `~/.dsh/hooks.json`                                  | dsh hook manifest                            |
-| `~/.dsh/hooks/`                                      | dsh hook adapters                            |
-| `~/.dsh/bridge/`                                     | dsh bridge bundle that runs the manifest     |
-| `~/.dsh/skills/`                                     | Skills copied from the Codex rendering       |
-| `~/.gemini/config/mcp_config.json`                   | Antigravity MCP servers, synced likewise     |
+| Path                                     | Purpose                                      |
+| ---------------------------------------- | -------------------------------------------- |
+| `~/.codex/AGENTS.md`                     | Codex agent instructions                     |
+| `~/.codex/config.toml`                   | Managed Codex config                         |
+| `~/.codex/hooks.json`                    | Codex hook wiring                            |
+| `~/.codex/hooks/`                        | Codex hook adapters                          |
+| `~/.codex/rules/default.rules`           | Codex command permissions                    |
+| `~/.codex/skills/`                       | Rendered Codex skills                        |
+| `~/.claude/CLAUDE.md`                    | Claude Code agent instructions               |
+| `~/.claude/settings.json`                | Claude Code settings                         |
+| `~/.claude/hooks/`                       | Claude Code hooks and policy guards          |
+| `~/.claude/skills/`                      | Rendered Claude Code skills                  |
+| `~/.claude/skills/agent-harness/`        | Claude Code plugin with the MCP servers      |
+| `~/.claude/statusline/`                  | Claude Code status line command              |
+| `~/.devin/hooks/`                        | Devin hook adapters                          |
+| `~/.config/devin/config.json`            | Devin hooks and command permissions          |
+| `~/.config/devin/mcp_config.json`        | Devin MCP servers, synced into the real file |
+| `~/.hermes/hooks.json`                   | Hermes Agent hook manifest                   |
+| `~/.hermes/hooks/`                       | Hermes Agent hook adapters                   |
+| `~/.hermes/plugins/agent-harness-hooks/` | Hermes Agent plugin that runs the manifest   |
+| `~/.hermes/managed-config.yaml`          | Hermes Agent keys to sync into `config.yaml` |
+| `~/.pi/agent/AGENTS.md`                  | Shared agent instructions                    |
+| `~/.pi/agent/skills/`                    | Skills with Claude-compatible frontmatter    |
+| `~/.pi/agent/settings.json`              | Managed model defaults merged with user keys |
+| `~/.pi/agent/hooks.json`                 | pi hook manifest                             |
+| `~/.pi/agent/extensions/hook_bridge.ts`  | pi extension that runs the manifest          |
+| `~/.pi/hooks/`                           | pi hook adapters                             |
+| `~/.dsh/AGENTS.md`                       | dsh agent instructions                       |
+| `~/.dsh/hooks.json`                      | dsh hook manifest                            |
+| `~/.dsh/hooks/`                          | dsh hook adapters                            |
+| `~/.dsh/bridge/`                         | dsh bridge bundle that runs the manifest     |
+| `~/.dsh/skills/`                         | Skills copied from the Codex rendering       |
+| `~/.gemini/config/mcp_config.json`       | Antigravity MCP servers, synced likewise     |
 
 agent-harness gives Pi no OS-level isolation; run Pi inside a sandbox of your own when it needs
 one ([ADR-0032](docs/adr/0032_limit_the_harness_to_rendering_and_installing.md)). Every install
@@ -548,19 +548,19 @@ agent-harness list hooks --provider codex --source ./agents
 
 The CLI also exposes lower-level generation commands for inspecting or composing individual outputs:
 
-| Command                          | Output                                             |
-| -------------------------------- | -------------------------------------------------- |
-| `generate-hooks --provider <id>` | Provider hook JSON or config fragment              |
-| `sync-config --provider <id>`    | Sync managed configuration into existing state     |
+| Command                                          | Output                                                      |
+| ------------------------------------------------ | ----------------------------------------------------------- |
+| `generate-hooks --provider <id>`                 | Provider hook JSON or config fragment                       |
+| `sync-config --provider <id>`                    | Sync managed configuration into existing state              |
 | `sync-config --provider <id> --file mcp-servers` | Sync the MCP servers into Devin's or Antigravity's own file |
-| `generate-claude-settings`       | Complete Claude Code settings JSON                 |
-| `generate-codex-config-source`   | Complete managed Codex config source               |
-| `generate-codex-config-fragment` | Guarded-filesystem TOML fragment                   |
-| `generate-codex-rules`           | Codex execpolicy rules                             |
-| `generate-command-permissions`   | Shared runtime command permissions                 |
-| `generate-forbidden-commands`    | Global precise forbidden-command regex rules       |
-| `generate-hook-bundle`           | Isolated, versioned external hook bundle           |
-| `generate-skills --provider <id>` | A provider's skills directory, built-in and external skills |
+| `generate-claude-settings`                       | Complete Claude Code settings JSON                          |
+| `generate-codex-config-source`                   | Complete managed Codex config source                        |
+| `generate-codex-config-fragment`                 | Guarded-filesystem TOML fragment                            |
+| `generate-codex-rules`                           | Codex execpolicy rules                                      |
+| `generate-command-permissions`                   | Shared runtime command permissions                          |
+| `generate-forbidden-commands`                    | Global precise forbidden-command regex rules                |
+| `generate-hook-bundle`                           | Isolated, versioned external hook bundle                    |
+| `generate-skills --provider <id>`                | A provider's skills directory, built-in and external skills |
 
 `generate-hooks` supports `claude`, `codex`, `devin`, `hermes`, `pi`, and `dsh`.
 `sync-config` accepts the same provider IDs. For pi, it merges only
