@@ -145,31 +145,31 @@ sequenceDiagram
 
 `sync-config --provider <id>` コマンドは，エージェントも書き込む設定ファイルに管理対象のキーをマージする．
 
-| モジュール                                                        | 責務                                                                                                              |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `cli`                                                             | サブコマンドを解析し，install，`generate-*`，同期，一覧，検証に振り分ける．                                      |
-| `source`，`layout`，`manifest`                                    | ソースツリーを解決し，そのレイアウトと必要な実行時コマンドを検証する．                                            |
-| `profile`                                                         | 同梱の組み込みソース（`minimal`）の名前を定める．                                                                 |
-| `render`                                                          | ステージング生成を実行し，公開計画を executor に渡す．                                                            |
-| `provider/spec`，`provider/ownership`，`provider/registry`        | Data: プロバイダのメタデータ，資産の出力先，`ConfigSync` の所有範囲の宣言，registry．                             |
-| `config_sync`（`codec`，`engine`，`installed`）                   | Functions: 形式の codec，宣言された所有範囲を適用する唯一の処理，解析済みの `Installed`．                         |
-| `provider/renderer`                                               | Functions: `ProviderRenderer` が，各プロバイダが宣言したファイルを `FileOp` の値として生成する．                  |
-| `file_op`                                                         | Data: 計算が書き込む代わりに返す `FileOp` と `FileMode` の値（[0028]）．                                          |
-| `install_plan`                                                    | Functions: 生成済み staging の公開と埋め込み資産の配置を計画する．                                                |
-| `shell`（`io`，`load`，`executor`，`sync`，`hook_bundle`）        | Capabilities: ファイル I/O のポート，`Source` の loader，`FileOp` の executor，設定同期，hook bundle．            |
-| `source_model`                                                    | Functions: 計算が読む型付きの `Source`（フック設定，権限規則，スキル，設定，bundle）．                            |
-| `nix/providers.json`，`nix/home_manager_module.nix`               | registry から生成する Nix の一覧と，そこから作る Home Manager の option，リンク，同期．                           |
-| `nix/lib.nix`                                                     | `buildSkillFromCommand` と `buildHookBundleFromCommands`．                                                        |
-| `generation/hooks`                                                | フックの配線を描画する．                                                                                          |
-| `generation/bridges`，`provider/spec`，`install_plan`             | ブリッジ asset の契約を検証し，spec の埋め込み asset と出力先から書き込みを計画する．                             |
-| `generation/command_permissions`                                  | 中立なルールを Claude，Codex，Devin の権限の構文に対応させる．                                                    |
-| `generation/claude_config`，`codex_config`，`dsh_config`          | プロバイダの設定と，dsh の bundle 登録を組み立てる．                                                              |
-| `generation/guarded_filesystem`，`secret_path_policy`             | 秘密パスポリシーを，deny ルールと Codex のガード用ファイルシステムのエントリとして生成する．                       |
-| `generation/guarded_path`，`guarded_conflict`                     | Codex のガード用エントリを比べ，厳しいエントリの下に緩いエントリがあれば生成を失敗させる．                        |
-| `generation/skills`，`external_hooks`，`hook_bundle`              | スキルを生成し，外部のバンドルを合成する．                                                                        |
-| `inventory`                                                       | ソースが提供するスキルとフックを一覧にする．                                                                      |
-| `runtime_root`                                                    | プロジェクトローカルのインストール向けにフックのコマンドを移し替える．                                            |
-| `runtime`                                                         | manifest の実行時コマンドが `PATH` にあるかを確認する．                                                           |
+| モジュール                                                 | 責務                                                                                                   |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `cli`                                                      | サブコマンドを解析し，install，`generate-*`，同期，一覧，検証に振り分ける．                            |
+| `source`，`layout`，`manifest`                             | ソースツリーを解決し，そのレイアウトと必要な実行時コマンドを検証する．                                 |
+| `profile`                                                  | 同梱の組み込みソース（`minimal`）の名前を定める．                                                      |
+| `render`                                                   | ステージング生成を実行し，公開計画を executor に渡す．                                                 |
+| `provider/spec`，`provider/ownership`，`provider/registry` | Data: プロバイダのメタデータ，資産の出力先，`ConfigSync` の所有範囲の宣言，registry．                  |
+| `config_sync`（`codec`，`engine`，`installed`）            | Functions: 形式の codec，宣言された所有範囲を適用する唯一の処理，解析済みの `Installed`．              |
+| `provider/renderer`                                        | Functions: `ProviderRenderer` が，各プロバイダが宣言したファイルを `FileOp` の値として生成する．       |
+| `file_op`                                                  | Data: 計算が書き込む代わりに返す `FileOp` と `FileMode` の値（[0028]）．                               |
+| `install_plan`                                             | Functions: 生成済み staging の公開と埋め込み資産の配置を計画する．                                     |
+| `shell`（`io`，`load`，`executor`，`sync`，`hook_bundle`） | Capabilities: ファイル I/O のポート，`Source` の loader，`FileOp` の executor，設定同期，hook bundle． |
+| `source_model`                                             | Functions: 計算が読む型付きの `Source`（フック設定，権限規則，スキル，設定，bundle）．                 |
+| `nix/providers.json`，`nix/home_manager_module.nix`        | registry から生成する Nix の一覧と，そこから作る Home Manager の option，リンク，同期．                |
+| `nix/lib.nix`                                              | `buildSkillFromCommand` と `buildHookBundleFromCommands`．                                             |
+| `generation/hooks`                                         | フックの配線を描画する．                                                                               |
+| `generation/bridges`，`provider/spec`，`install_plan`      | ブリッジ asset の契約を検証し，spec の埋め込み asset と出力先から書き込みを計画する．                  |
+| `generation/command_permissions`                           | 中立なルールを Claude，Codex，Devin の権限の構文に対応させる．                                         |
+| `generation/claude_config`，`codex_config`，`dsh_config`   | プロバイダの設定と，dsh の bundle 登録を組み立てる．                                                   |
+| `generation/guarded_filesystem`，`secret_path_policy`      | 秘密パスポリシーを，deny ルールと Codex のガード用ファイルシステムのエントリとして生成する．           |
+| `generation/guarded_path`，`guarded_conflict`              | Codex のガード用エントリを比べ，厳しいエントリの下に緩いエントリがあれば生成を失敗させる．             |
+| `generation/skills`，`external_hooks`，`hook_bundle`       | スキルを生成し，外部のバンドルを合成する．                                                             |
+| `inventory`                                                | ソースが提供するスキルとフックを一覧にする．                                                           |
+| `runtime_root`                                             | プロジェクトローカルのインストール向けにフックのコマンドを移し替える．                                 |
+| `runtime`                                                  | manifest の実行時コマンドが `PATH` にあるかを確認する．                                                |
 
 ### 秘密パスのパターン
 
@@ -187,12 +187,12 @@ Codex はより具体的なエントリを優先するため，厳しいエン�
 
 以下の数値は v0.9.13 の後に計測した．
 
-| 層                      | 場所                                                                                                                                                     | 数         |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| ユニットテスト          | `src/` の `#[test]`                                                                                                                                      | 303        |
-| 統合テスト              | `tests/` の `#[test]`（ビルドしたバイナリを実行する）                                                                                                    | 68         |
-| Codex への適合          | `tests/codex/execpolicy.bats`                                                                                                                            | 3 ケース   |
-| Home Manager モジュール | `nix flake check` で実行する `tests/home_manager_module.nix`，`tests/home_manager_pure_eval.nix`，`tests/removed_github_options.nix`                     | 3 チェック |
+| 層                      | 場所                                                                                                                                 | 数         |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| ユニットテスト          | `src/` の `#[test]`                                                                                                                  | 303        |
+| 統合テスト              | `tests/` の `#[test]`（ビルドしたバイナリを実行する）                                                                                | 68         |
+| Codex への適合          | `tests/codex/execpolicy.bats`                                                                                                        | 3 ケース   |
+| Home Manager モジュール | `nix flake check` で実行する `tests/home_manager_module.nix`，`tests/home_manager_pure_eval.nix`，`tests/removed_github_options.nix` | 3 チェック |
 
 flake は，スキルとフックバンドルのビルダーもチェックとしてビルドする．モジュールは評価時に読むファイル（`settings.json`，`config.toml`，`profiles/`）をすべて `source.tree` から読み，`tree` がなければ `source` を読む．ビルド済みの `source` はビルド時にコピーするファイルの供給だけに使うので，評価でビルドは起きず，import-from-derivation は使わない（[furedea/agent-harness#196](https://github.com/furedea/agent-harness/issues/196)）．共有の `nix-check` ワークフローは，import-from-derivation を禁止して `nix flake check --all-systems` を実行する．GitHub Actions では 3 本のワークフローが動く．
 

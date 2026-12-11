@@ -71,9 +71,9 @@ CODEX_BIN="$PWD/node_modules/.bin/codex" \
 CI additionally runs Nix linting, dependency audits, GitHub Actions linting, dependency review, and
 Claude and Codex reviews. CodeQL runs through GitHub's default setup, not a workflow file.
 
-Lefthook runs the format and lint gates before each commit (nixfmt, statix, deadnix, `cargo fmt`,
-clippy, ls-lint, and a 500-line limit for Rust files) and commitlint on each commit message. Tests
-run in CI.
+prek runs the format and lint gates before each commit (`treefmt` from treefmt-config: nixfmt,
+statix, deadnix, `cargo fmt` via rustfmt, ls-lint, actionlint, zizmor, dprint, and a 500-line limit
+for Rust files; plus clippy) and commitlint on each commit message. Tests run in CI.
 
 ## Release
 

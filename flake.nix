@@ -7,7 +7,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    treefmt-config = {
+      url = "github:furedea/treefmt-config/v0.1.1";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -15,7 +18,7 @@
       self,
       home-manager,
       nixpkgs,
-      nixpkgs-unstable,
+      treefmt-config,
       ...
     }:
     let
@@ -26,6 +29,14 @@
       forAllSystems = nixpkgs.lib.genAttrs systems;
       pkgsFor = forAllSystems (system: import nixpkgs { inherit system; });
       completeSource = ./tests/fixtures/complete-source;
+      treefmtFor =
+        pkgs:
+        pkgs.treefmt.withConfig [
+          treefmt-config.modules.base
+          treefmt-config.modules.docs
+          treefmt-config.modules.rust
+          ./treefmt.nix
+        ];
     in
     {
       packages = forAllSystems (
@@ -66,12 +77,16 @@
         }
       );
 
+      formatter = forAllSystems (system: treefmtFor pkgsFor.${system});
+
       checks = forAllSystems (
         system:
         let
           pkgs = pkgsFor.${system};
         in
         {
+          formatting = (treefmtFor pkgs).check self;
+
           home-manager-minimal = import ./tests/home_manager_module.nix {
             agentHarnessModule = self.homeManagerModules.default;
             inherit home-manager pkgs;
@@ -161,20 +176,25 @@
               cargo-machete
               clippy
               commitlint
-              deadnix
               jq
-              ls-lint
-              nixfmt
               nodejs_22
+              prek
               rustc
+              # treefmt formats Rust; cargo fmt and editors still call rustfmt directly.
               rustfmt
-              statix
             ]
-            # lefthook before 2.1.6 runs hooks under a pty, which agent sandboxes deny.
-            ++ [ nixpkgs-unstable.legacyPackages.${system}.lefthook ];
+            ++ [ (treefmtFor pkgs) ];
         in
         {
-          default = pkgs.mkShell { packages = toolPackages ++ [ cargoDist ]; };
+          default = pkgs.mkShell {
+            packages = toolPackages ++ [ cargoDist ];
+            # --overwrite replaces earlier lefthook shims instead of keeping them as `.legacy` hooks.
+            # An agent sandbox cannot write the prek cache or the hooks directory; the shell must
+            # still start there, including under `set -e` loaders such as direnv.
+            shellHook = ''
+              prek install --overwrite --quiet || echo "prek install failed; run it outside the sandbox" >&2
+            '';
+          };
 
           # CI does not run dist (release.yml installs its own), and building cargoDist from source takes
           # about seven minutes in every job.

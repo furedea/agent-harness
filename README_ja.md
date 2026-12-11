@@ -286,28 +286,28 @@ nix run github:furedea/agent-harness -- verify --prefix "$HOME"
 
 モジュールのインターフェースの全体は次のとおり．
 
-| オプション           | デフォルト             | 意味                                                                                                      |
-| -------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- |
-| `enable`             | `false`                | パッケージと管理対象ファイルを有効にする．                                                                |
-| `package`            | flake のパッケージ     | `agent-harness` の実行ファイルを選ぶ．                                                                    |
-| `source`             | この flake             | プロファイル集，または完全でフラットなプロファイルのソースツリー．                                        |
-| `profile`            | `"minimal"`            | 同梱の合成のベースを選ぶ．                                                                                |
-| `agentsMd`           | プロファイルのファイル | 共有の `AGENTS.md` / `CLAUDE.md` のソースを置き換える．                                                   |
-| `commandPermissions` | プロファイルのファイル | プロバイダ中立な `allow` / `ask` / `deny` ルールを置き換える．                                            |
-| `mcpServers`         | `{}`                   | MCP サーバーを追加するか，ソースの同名のサーバーを置き換える．                                            |
-| `skills`             | `{}`                   | スキルのディレクトリや derivation をインストール名で追加する．                                            |
-| `hooks`              | `{}`                   | バージョン付きフックバンドルのディレクトリや derivation を名前で追加する．                                |
-| `claude.enable`      | `true`                 | Claude Code のファイルをインストールする．                                                                |
-| `claude.settings`    | `{}`                   | 選んだ Claude のベース設定のキーを任意で上書きする．                                                      |
-| `codex.enable`       | `true`                 | Codex のファイルをインストールする．                                                                      |
-| `codex.settings`     | `{}`                   | 選んだ Codex のベース設定のキーを任意で上書きする．                                                       |
-| `devin.enable`       | `true`                 | Devin のファイルをインストールする．                                                                      |
-| `hermes.enable`      | `true`                 | Hermes Agent のファイルをインストールする．                                                               |
-| `pi.enable`          | `true`                 | pi のファイルをインストールする．                                                                         |
-| `antigravity.enable` | `true`                 | Antigravity のファイル（`~/.gemini/config`，`agy` の settings の権限）をインストールする．                |
-| `dsh.enable`         | `true`                 | DeepSeek Harness のファイルをインストールする．                                                           |
-| `dsh.profile`        | `"web"`                | フックバンドルを登録する，ユーザー所有の dsh プロファイル．                                               |
-| `enabledProviders`   | 読み取り専用           | 有効なプロバイダの ID の一覧．`verify --provider` に渡す．                                                |
+| オプション           | デフォルト             | 意味                                                                                       |
+| -------------------- | ---------------------- | ------------------------------------------------------------------------------------------ |
+| `enable`             | `false`                | パッケージと管理対象ファイルを有効にする．                                                 |
+| `package`            | flake のパッケージ     | `agent-harness` の実行ファイルを選ぶ．                                                     |
+| `source`             | この flake             | プロファイル集，または完全でフラットなプロファイルのソースツリー．                         |
+| `profile`            | `"minimal"`            | 同梱の合成のベースを選ぶ．                                                                 |
+| `agentsMd`           | プロファイルのファイル | 共有の `AGENTS.md` / `CLAUDE.md` のソースを置き換える．                                    |
+| `commandPermissions` | プロファイルのファイル | プロバイダ中立な `allow` / `ask` / `deny` ルールを置き換える．                             |
+| `mcpServers`         | `{}`                   | MCP サーバーを追加するか，ソースの同名のサーバーを置き換える．                             |
+| `skills`             | `{}`                   | スキルのディレクトリや derivation をインストール名で追加する．                             |
+| `hooks`              | `{}`                   | バージョン付きフックバンドルのディレクトリや derivation を名前で追加する．                 |
+| `claude.enable`      | `true`                 | Claude Code のファイルをインストールする．                                                 |
+| `claude.settings`    | `{}`                   | 選んだ Claude のベース設定のキーを任意で上書きする．                                       |
+| `codex.enable`       | `true`                 | Codex のファイルをインストールする．                                                       |
+| `codex.settings`     | `{}`                   | 選んだ Codex のベース設定のキーを任意で上書きする．                                        |
+| `devin.enable`       | `true`                 | Devin のファイルをインストールする．                                                       |
+| `hermes.enable`      | `true`                 | Hermes Agent のファイルをインストールする．                                                |
+| `pi.enable`          | `true`                 | pi のファイルをインストールする．                                                          |
+| `antigravity.enable` | `true`                 | Antigravity のファイル（`~/.gemini/config`，`agy` の settings の権限）をインストールする． |
+| `dsh.enable`         | `true`                 | DeepSeek Harness のファイルをインストールする．                                            |
+| `dsh.profile`        | `"web"`                | フックバンドルを登録する，ユーザー所有の dsh プロファイル．                                |
+| `enabledProviders`   | 読み取り専用           | 有効なプロバイダの ID の一覧．`verify --provider` に渡す．                                 |
 
 生成されたフック配線と Bash のコマンド権限は，プロバイダ設定のマージ後も harness の管理下に残る．これにより，設定のオーバーレイが強制力を黙って取り除くことを防ぐ．harness はインストールしたファイルを保護しない．保護はソースの設定に書く．たとえばサンドボックスの書き込みの許可リストと，`Edit(~/.claude/**)` のようなハーネスのルートごとの拒否である（[ADR-0032](docs/adr/0032_limit_the_harness_to_rendering_and_installing.md)）．プロバイダの `enable` を `false` にすると，そのプロバイダのファイルはインストールされない．
 
@@ -329,39 +329,39 @@ sha256sum -c agent-harness-x86_64-unknown-linux-musl.tar.xz.sha256
 
 `agent-harness install --prefix "$HOME"` は，生成した harness を Claude Code，Codex，Devin，Hermes Agent，pi，dsh の設定ディレクトリに書き込む．
 
-| パス                                                 | 用途                                                 |
-| ---------------------------------------------------- | ---------------------------------------------------- |
-| `~/.codex/AGENTS.md`                                 | Codex のエージェント指示                             |
-| `~/.codex/config.toml`                               | 管理対象の Codex 設定                                |
-| `~/.codex/hooks.json`                                | Codex のフック配線                                   |
-| `~/.codex/hooks/`                                    | Codex のフックアダプタ                               |
-| `~/.codex/rules/default.rules`                       | Codex のコマンド権限                                 |
-| `~/.codex/skills/`                                   | 生成した Codex のスキル                              |
-| `~/.claude/CLAUDE.md`                                | Claude Code のエージェント指示                       |
-| `~/.claude/settings.json`                            | Claude Code の設定                                   |
-| `~/.claude/hooks/`                                   | Claude Code のフックとポリシーガード                 |
-| `~/.claude/skills/`                                  | 生成した Claude Code のスキル                        |
-| `~/.claude/skills/agent-harness/`                    | MCP サーバーを宣言する Claude Code のプラグイン      |
-| `~/.claude/statusline/`                              | Claude Code のステータスラインコマンド               |
-| `~/.devin/hooks/`                                    | Devin のフックアダプタ                               |
-| `~/.config/devin/config.json`                        | Devin のフックとコマンド権限                         |
-| `~/.config/devin/mcp_config.json`                    | Devin の MCP サーバー．実際のファイルへ同期する      |
-| `~/.hermes/hooks.json`                               | Hermes Agent のフックマニフェスト                    |
-| `~/.hermes/hooks/`                                   | Hermes Agent のフックアダプタ                        |
-| `~/.hermes/plugins/agent-harness-hooks/`             | マニフェストを実行する Hermes Agent のプラグイン     |
-| `~/.hermes/managed-config.yaml`                      | `config.yaml` に同期する Hermes Agent のキー         |
-| `~/.pi/agent/AGENTS.md`                              | 共有のエージェント指示                               |
-| `~/.pi/agent/skills/`                                | Claude 互換の frontmatter を持つスキル               |
-| `~/.pi/agent/settings.json`                          | 管理対象のモデルのデフォルトをユーザーのキーとマージ |
-| `~/.pi/agent/hooks.json`                             | pi のフックマニフェスト                              |
-| `~/.pi/agent/extensions/hook_bridge.ts`              | マニフェストを実行する pi の拡張                     |
-| `~/.pi/hooks/`                                       | pi のフックアダプタ                                  |
-| `~/.dsh/AGENTS.md`                                   | dsh のエージェント指示                               |
-| `~/.dsh/hooks.json`                                  | dsh のフックマニフェスト                             |
-| `~/.dsh/hooks/`                                      | dsh のフックアダプタ                                 |
-| `~/.dsh/bridge/`                                     | マニフェストを実行する dsh のブリッジバンドル        |
-| `~/.dsh/skills/`                                     | Codex の生成結果からコピーしたスキル                 |
-| `~/.gemini/config/mcp_config.json`                   | Antigravity の MCP サーバー．同じく同期する          |
+| パス                                     | 用途                                                 |
+| ---------------------------------------- | ---------------------------------------------------- |
+| `~/.codex/AGENTS.md`                     | Codex のエージェント指示                             |
+| `~/.codex/config.toml`                   | 管理対象の Codex 設定                                |
+| `~/.codex/hooks.json`                    | Codex のフック配線                                   |
+| `~/.codex/hooks/`                        | Codex のフックアダプタ                               |
+| `~/.codex/rules/default.rules`           | Codex のコマンド権限                                 |
+| `~/.codex/skills/`                       | 生成した Codex のスキル                              |
+| `~/.claude/CLAUDE.md`                    | Claude Code のエージェント指示                       |
+| `~/.claude/settings.json`                | Claude Code の設定                                   |
+| `~/.claude/hooks/`                       | Claude Code のフックとポリシーガード                 |
+| `~/.claude/skills/`                      | 生成した Claude Code のスキル                        |
+| `~/.claude/skills/agent-harness/`        | MCP サーバーを宣言する Claude Code のプラグイン      |
+| `~/.claude/statusline/`                  | Claude Code のステータスラインコマンド               |
+| `~/.devin/hooks/`                        | Devin のフックアダプタ                               |
+| `~/.config/devin/config.json`            | Devin のフックとコマンド権限                         |
+| `~/.config/devin/mcp_config.json`        | Devin の MCP サーバー．実際のファイルへ同期する      |
+| `~/.hermes/hooks.json`                   | Hermes Agent のフックマニフェスト                    |
+| `~/.hermes/hooks/`                       | Hermes Agent のフックアダプタ                        |
+| `~/.hermes/plugins/agent-harness-hooks/` | マニフェストを実行する Hermes Agent のプラグイン     |
+| `~/.hermes/managed-config.yaml`          | `config.yaml` に同期する Hermes Agent のキー         |
+| `~/.pi/agent/AGENTS.md`                  | 共有のエージェント指示                               |
+| `~/.pi/agent/skills/`                    | Claude 互換の frontmatter を持つスキル               |
+| `~/.pi/agent/settings.json`              | 管理対象のモデルのデフォルトをユーザーのキーとマージ |
+| `~/.pi/agent/hooks.json`                 | pi のフックマニフェスト                              |
+| `~/.pi/agent/extensions/hook_bridge.ts`  | マニフェストを実行する pi の拡張                     |
+| `~/.pi/hooks/`                           | pi のフックアダプタ                                  |
+| `~/.dsh/AGENTS.md`                       | dsh のエージェント指示                               |
+| `~/.dsh/hooks.json`                      | dsh のフックマニフェスト                             |
+| `~/.dsh/hooks/`                          | dsh のフックアダプタ                                 |
+| `~/.dsh/bridge/`                         | マニフェストを実行する dsh のブリッジバンドル        |
+| `~/.dsh/skills/`                         | Codex の生成結果からコピーしたスキル                 |
+| `~/.gemini/config/mcp_config.json`       | Antigravity の MCP サーバー．同じく同期する          |
 
 agent-harness は Pi に OS レベルの隔離を与えない．隔離が必要なときは，Pi を自分で用意したサンドボックスの中で動かす（[ADR-0032](docs/adr/0032_limit_the_harness_to_rendering_and_installing.md)）．インストールのたびに，以前のリリースが `~/.pi/agent/extensions/` に置いた srt 拡張のファイル（`bash_sandbox.ts`，`sandbox_policy.json`，`sandbox/file_operations.mjs`）を削除する．自分の拡張は別の名前で置く．フックは方針の層にすぎない．Claude と同様に，フックが失敗すると呼び出しは続行される．
 
@@ -424,19 +424,19 @@ agent-harness list hooks --provider codex --source ./agents
 
 CLI は，個々の出力を確認したり合成したりするための低レベルの生成コマンドも公開している．
 
-| コマンド                         | 出力                                             |
-| -------------------------------- | ------------------------------------------------ |
-| `generate-hooks --provider <id>` | プロバイダのフック JSON または設定断片           |
-| `sync-config --provider <id>`    | 既存の設定へ管理対象を同期                       |
+| コマンド                                         | 出力                                                     |
+| ------------------------------------------------ | -------------------------------------------------------- |
+| `generate-hooks --provider <id>`                 | プロバイダのフック JSON または設定断片                   |
+| `sync-config --provider <id>`                    | 既存の設定へ管理対象を同期                               |
 | `sync-config --provider <id> --file mcp-servers` | Devin と Antigravity の専用ファイルへ MCP サーバーを同期 |
-| `generate-claude-settings`       | Claude Code の設定 JSON 全体                     |
-| `generate-codex-config-source`   | 管理対象の Codex 設定ソース全体                  |
-| `generate-codex-config-fragment` | ガード付きファイルシステムの TOML 断片           |
-| `generate-codex-rules`           | Codex の execpolicy ルール                       |
-| `generate-command-permissions`   | 共有の実行時コマンド権限                         |
-| `generate-forbidden-commands`    | グローバルで厳密な禁止コマンドの正規表現ルール   |
-| `generate-hook-bundle`           | 隔離して作るバージョン付きの外部フックバンドル   |
-| `generate-skills --provider <id>` | プロバイダのスキルディレクトリ（組み込みと外部のスキル） |
+| `generate-claude-settings`                       | Claude Code の設定 JSON 全体                             |
+| `generate-codex-config-source`                   | 管理対象の Codex 設定ソース全体                          |
+| `generate-codex-config-fragment`                 | ガード付きファイルシステムの TOML 断片                   |
+| `generate-codex-rules`                           | Codex の execpolicy ルール                               |
+| `generate-command-permissions`                   | 共有の実行時コマンド権限                                 |
+| `generate-forbidden-commands`                    | グローバルで厳密な禁止コマンドの正規表現ルール           |
+| `generate-hook-bundle`                           | 隔離して作るバージョン付きの外部フックバンドル           |
+| `generate-skills --provider <id>`                | プロバイダのスキルディレクトリ（組み込みと外部のスキル） |
 
 `generate-hooks` は `claude`，`codex`，`devin`，`hermes`，`pi`，`dsh` に対応する．`sync-config` も同じ指定を受け付ける．pi については，生成された設定から `defaultProvider`，`defaultModel`，`defaultThinkingLevel` だけをマージし，ユーザー所有のキーは残す．任意のソースのデフォルトは `pi/settings.json` に置く．Pi のスキルは `disable-model-invocation` を含む Claude の形式で生成し，`~/.pi/agent/skills/` の下にインストールする．共有の指示は `~/.pi/agent/AGENTS.md` としてインストールする．
 

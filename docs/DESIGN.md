@@ -202,31 +202,31 @@ sequenceDiagram
 
 `sync-config --provider <id>` commands merge managed keys into configs that agents also write.
 
-| Module                                                            | Responsibility                                                                                                 |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `cli`                                                             | Parses subcommands and dispatches to install, `generate-*`, sync, list, and verify.                            |
-| `source`, `layout`, `manifest`                                    | Resolve the source tree and validate its layout and required runtime commands.                                 |
-| `profile`                                                         | Names the packaged built-in source (`minimal`).                                                                |
-| `render`                                                          | Generates the staging tree and passes its publication plan to the executor.                                    |
-| `provider/spec`, `provider/ownership`, `provider/registry`        | Data: provider metadata, asset destinations, the `ConfigSync` ownership declaration, and the registry.         |
-| `config_sync` (`codec`, `engine`, `installed`)                    | Functions: format codecs, the one engine that applies declared ownership, and the parsed `Installed` config.   |
-| `provider/renderer`                                               | Functions: `ProviderRenderer` renders each provider's declared files as `FileOp` values.                       |
-| `file_op`                                                         | Data: the `FileOp` and `FileMode` values computation returns instead of writing ([0028]).                      |
-| `install_plan`                                                    | Functions: plan publication of rendered staging files and embedded assets.                                     |
-| `shell` (`io`, `load`, `executor`, `sync`, `hook_bundle`)         | Capabilities: the filesystem port, the `Source` loader, the `FileOp` executor, config sync, and hook bundles.  |
-| `source_model`                                                    | Functions: the typed `Source` (hook config, permissions, skills, settings, bundles) computation reads.         |
-| `nix/providers.json`, `nix/home_manager_module.nix`               | Nix provider list generated from the registry, and the Home Manager options, links, and sync built from it.    |
-| `nix/lib.nix`                                                     | `buildSkillFromCommand` and `buildHookBundleFromCommands`.                                                     |
-| `generation/hooks`                                                | Render hook wiring.                                                                                            |
-| `generation/bridges`, `provider/spec`, `install_plan`             | Verify bridge asset contracts; declare embedded bridge assets and destinations in specs and plan their writes. |
-| `generation/command_permissions`                                  | Maps neutral rules to Claude, Codex, and Devin permission syntax.                                              |
-| `generation/claude_config`, `codex_config`, `dsh_config`          | Build provider configs and the dsh bundle registration.                                                        |
-| `generation/guarded_filesystem`, `secret_path_policy`             | Render the secret path policy as deny rules and Codex guarded filesystem entries.                              |
-| `generation/guarded_path`, `guarded_conflict`                     | Compare Codex guarded filesystem entries and fail when a looser entry sits under a stricter one.               |
-| `generation/skills`, `external_hooks`, `hook_bundle`              | Render skills and compose external bundles.                                                                    |
-| `inventory`                                                       | Lists the skills and hooks a source provides.                                                                  |
-| `runtime_root`                                                    | Relocates hook commands for project-local installs.                                                            |
-| `runtime`                                                         | Checks that the manifest's runtime commands are on `PATH`.                                                     |
+| Module                                                     | Responsibility                                                                                                 |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `cli`                                                      | Parses subcommands and dispatches to install, `generate-*`, sync, list, and verify.                            |
+| `source`, `layout`, `manifest`                             | Resolve the source tree and validate its layout and required runtime commands.                                 |
+| `profile`                                                  | Names the packaged built-in source (`minimal`).                                                                |
+| `render`                                                   | Generates the staging tree and passes its publication plan to the executor.                                    |
+| `provider/spec`, `provider/ownership`, `provider/registry` | Data: provider metadata, asset destinations, the `ConfigSync` ownership declaration, and the registry.         |
+| `config_sync` (`codec`, `engine`, `installed`)             | Functions: format codecs, the one engine that applies declared ownership, and the parsed `Installed` config.   |
+| `provider/renderer`                                        | Functions: `ProviderRenderer` renders each provider's declared files as `FileOp` values.                       |
+| `file_op`                                                  | Data: the `FileOp` and `FileMode` values computation returns instead of writing ([0028]).                      |
+| `install_plan`                                             | Functions: plan publication of rendered staging files and embedded assets.                                     |
+| `shell` (`io`, `load`, `executor`, `sync`, `hook_bundle`)  | Capabilities: the filesystem port, the `Source` loader, the `FileOp` executor, config sync, and hook bundles.  |
+| `source_model`                                             | Functions: the typed `Source` (hook config, permissions, skills, settings, bundles) computation reads.         |
+| `nix/providers.json`, `nix/home_manager_module.nix`        | Nix provider list generated from the registry, and the Home Manager options, links, and sync built from it.    |
+| `nix/lib.nix`                                              | `buildSkillFromCommand` and `buildHookBundleFromCommands`.                                                     |
+| `generation/hooks`                                         | Render hook wiring.                                                                                            |
+| `generation/bridges`, `provider/spec`, `install_plan`      | Verify bridge asset contracts; declare embedded bridge assets and destinations in specs and plan their writes. |
+| `generation/command_permissions`                           | Maps neutral rules to Claude, Codex, and Devin permission syntax.                                              |
+| `generation/claude_config`, `codex_config`, `dsh_config`   | Build provider configs and the dsh bundle registration.                                                        |
+| `generation/guarded_filesystem`, `secret_path_policy`      | Render the secret path policy as deny rules and Codex guarded filesystem entries.                              |
+| `generation/guarded_path`, `guarded_conflict`              | Compare Codex guarded filesystem entries and fail when a looser entry sits under a stricter one.               |
+| `generation/skills`, `external_hooks`, `hook_bundle`       | Render skills and compose external bundles.                                                                    |
+| `inventory`                                                | Lists the skills and hooks a source provides.                                                                  |
+| `runtime_root`                                             | Relocates hook commands for project-local installs.                                                            |
+| `runtime`                                                  | Checks that the manifest's runtime commands are on `PATH`.                                                     |
 
 ### Secret path patterns
 
@@ -270,12 +270,12 @@ hooks. Hook-time enforcement remains the primary guard.
 
 Figures below were counted after v0.9.13.
 
-| Layer               | Location                                                                                                                                    | Count    |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Unit tests          | `#[test]` in `src/`                                                                                                                         | 303      |
-| Integration tests   | `#[test]` in `tests/`, running the built binary                                                                                             | 68       |
-| Codex conformance   | `tests/codex/execpolicy.bats`                                                                                                               | 3 cases  |
-| Home Manager module | `tests/home_manager_module.nix`, `home_manager_pure_eval.nix`, `removed_github_options.nix` via `nix flake check`                          | 3 checks |
+| Layer               | Location                                                                                                          | Count    |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- | -------- |
+| Unit tests          | `#[test]` in `src/`                                                                                               | 303      |
+| Integration tests   | `#[test]` in `tests/`, running the built binary                                                                   | 68       |
+| Codex conformance   | `tests/codex/execpolicy.bats`                                                                                     | 3 cases  |
+| Home Manager module | `tests/home_manager_module.nix`, `home_manager_pure_eval.nix`, `removed_github_options.nix` via `nix flake check` | 3 checks |
 
 The flake also builds the skill and hook-bundle builders as checks. The module reads every
 evaluation-time file (`settings.json`, `config.toml`, `profiles/`) from
