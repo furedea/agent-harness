@@ -7,6 +7,9 @@ use crate::{file_op::FileOp, generation::permission_rule::PrefixRule, source_mod
 
 mod antigravity;
 
+#[cfg(test)]
+mod property_tests;
+
 pub(crate) use antigravity::{
     antigravity_allow_permissions, antigravity_ask_permissions, antigravity_deny_permissions,
 };

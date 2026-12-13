@@ -1,5 +1,43 @@
 use super::*;
 
+proptest::proptest! {
+    #[test]
+    fn json_set_is_idempotent_and_render_round_trips(
+        case in (
+            proptest::collection::vec("[a-z][a-z0-9_]{0,4}", 1..=3),
+            proptest::arbitrary::any::<String>(),
+            proptest::arbitrary::any::<i64>(),
+            0usize..2,
+        ),
+    ) {
+        let (path, text, number, choice) = case;
+        let value = if choice == 0 {
+            JsonValue::String(text)
+        } else {
+            serde_json::json!(number)
+        };
+        let refs: Vec<&str> = path.iter().map(String::as_str).collect();
+
+        let mut tree = Json::blank();
+        tree.set(&refs, value.clone()).unwrap();
+        assert_eq!(tree.get(&refs), Some(value.clone()));
+        let rendered = tree.render().unwrap();
+
+        tree.set(&refs, value.clone()).unwrap();
+        assert_eq!(tree.render().unwrap(), rendered);
+
+        let mut reparsed = Json::parse(&rendered, Role::Generated).unwrap();
+        assert_eq!(reparsed.render().unwrap(), rendered);
+        assert_eq!(reparsed.get(&refs), Some(value));
+
+        reparsed.remove(&refs);
+        assert_eq!(reparsed.get(&refs), None);
+        let after_remove = reparsed.render().unwrap();
+        reparsed.remove(&refs);
+        assert_eq!(reparsed.render().unwrap(), after_remove);
+    }
+}
+
 fn json(text: &str) -> Json {
     Json::parse(text, Role::Installed).unwrap()
 }
