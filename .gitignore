@@ -12,6 +12,10 @@ logs/
 .idea/
 
 /target
+
+# cargo-mutants output
+/mutants.out/
+/mutants.out.old/
 node_modules/
 
 # Python

@@ -174,6 +174,7 @@
               cargo
               cargo-deny
               cargo-machete
+              cargo-mutants
               clippy
               commitlint
               jq

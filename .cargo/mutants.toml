@@ -1,0 +1,4 @@
+# cargo-mutants configuration: mutate the crate's own sources.
+examine_globs = ["src/**/*.rs"]
+# `main` only wires output to stdout, which unit tests do not observe.
+exclude_re = ["replace main with \\(\\)"]

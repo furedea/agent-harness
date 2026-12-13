@@ -307,4 +307,60 @@ mod tests {
         assert!(codex_entry("/x").is_err());
         Ok(())
     }
+
+    proptest::proptest! {
+        #[test]
+        fn prefix_rule_accepts_exactly_nonempty_whitespace_free_tokens(
+            tokens in proptest::collection::vec("[a-zA-Z0-9_*.:/ \\t-]{0,4}", 0..=4),
+        ) {
+            let valid = !tokens.is_empty()
+                && tokens.iter().all(|token| {
+                    !token.is_empty() && !token.chars().any(char::is_whitespace)
+                });
+            let rule = PrefixRule::try_from(tokens.clone());
+
+            assert_eq!(rule.is_ok(), valid);
+            if let Ok(rule) = rule {
+                assert_eq!(rule.tokens(), tokens.as_slice());
+                let joined = tokens.join(" ");
+                let claude = rule.claude();
+                let claude_inner = claude
+                    .strip_prefix("Bash(")
+                    .and_then(|rest| rest.strip_suffix(":*)"));
+                assert_eq!(claude_inner, Some(joined.as_str()));
+                let devin = rule.devin();
+                let devin_inner = devin
+                    .strip_prefix("Exec(")
+                    .and_then(|rest| rest.strip_suffix(')'));
+                assert_eq!(devin_inner, Some(joined.as_str()));
+                let serialized = serde_json::to_string(&rule).unwrap();
+                assert_eq!(
+                    serde_json::from_str::<PrefixRule>(&serialized).unwrap(),
+                    rule
+                );
+            }
+        }
+
+        #[test]
+        fn antigravity_accepts_exactly_prefixes_without_special_meaning(
+            tokens in proptest::collection::vec("[a-zA-Z0-9_*.:/()=-]{1,5}", 1..=3),
+        ) {
+            let rule = PrefixRule::try_from(tokens.clone()).unwrap();
+            let joined = tokens.join(" ");
+            let special = joined.starts_with("regex:")
+                || joined == "*"
+                || joined.contains(['(', ')']);
+
+            match rule.antigravity() {
+                Ok(rendered) => {
+                    assert!(!special);
+                    let inner = rendered
+                        .strip_prefix("command(")
+                        .and_then(|rest| rest.strip_suffix(')'));
+                    assert_eq!(inner, Some(joined.as_str()));
+                }
+                Err(_) => assert!(special),
+            }
+        }
+    }
 }
