@@ -38,16 +38,19 @@ proptest::proptest! {
         }
 
         let rendered = codex_rules(&policy).unwrap();
-        assert_eq!(rendered.matches("prefix_rule(").count(), rules.len());
-        for rule in &rules {
+        let blocks: Vec<&str> = rendered.split("prefix_rule(").skip(1).collect();
+        assert_eq!(blocks.len(), rules.len());
+        for (rule, block) in rules.iter().zip(blocks) {
             let pattern = serde_json::to_string(rule.prefix.tokens()).unwrap();
-            assert!(rendered.contains(&pattern));
             let decision_name = match rule.decision {
                 Decision::Allow => "allow",
                 Decision::Ask => "prompt",
                 Decision::Deny => "forbidden",
             };
-            assert!(rendered.contains(&format!("decision = \"{decision_name}\"")));
+            let justification = serde_json::to_string(&rule.justification).unwrap();
+            assert!(block.contains(&format!("pattern = {pattern}")));
+            assert!(block.contains(&format!("decision = \"{decision_name}\"")));
+            assert!(block.contains(&format!("justification = {justification}")));
         }
 
         let text = serde_json::to_string(&policy).unwrap();
