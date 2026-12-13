@@ -95,3 +95,46 @@ fn write_file_rule(path: &str) -> String {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(kani)]
+mod kani_proofs {
+    use super::*;
+
+    /// `agy` fails to start on a glob or a non-absolute path in a `read_file`/`write_file` rule,
+    /// so such a rule must be reported unusable, and a usable path rule must be `tool(path)`
+    /// with an absolute or `~/` path and no glob or parenthesis.
+    #[kani::proof]
+    #[kani::unwind(20)]
+    fn is_unusable_path_rule_flags_globs_and_unanchored_paths() {
+        let bytes: [u8; 13] = kani::any();
+        let len: u8 = kani::any();
+        kani::assume(len <= 13);
+        kani::assume(
+            bytes
+                .iter()
+                .all(|&byte| matches!(byte, b'a'..=b'z' | b'_' | b'(' | b')' | b'/' | b'~' | b'*')),
+        );
+        let text = match core::str::from_utf8(bytes.get(..usize::from(len)).unwrap_or(&[])) {
+            Ok(text) => text,
+            Err(_) => "",
+        };
+        let wrapped = text
+            .strip_prefix("read_file(")
+            .or_else(|| text.strip_prefix("write_file("));
+        let expected = match wrapped {
+            None => false,
+            Some(rest) => match rest.strip_suffix(')') {
+                None => true,
+                Some(path) => {
+                    path.contains(['*', '?', '[', ']', '{', '}', '(', ')'])
+                        || !(path.starts_with('/') || path == "~" || path.starts_with("~/"))
+                }
+            },
+        };
+
+        kani::assert(
+            is_unusable_path_rule(text) == expected,
+            "a path rule is unusable exactly when it is not tool(absolute path) without a glob",
+        );
+    }
+}
