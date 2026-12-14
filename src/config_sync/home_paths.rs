@@ -56,17 +56,45 @@ mod kani_proofs {
     }
 
     /// Home expansion rewrites only the targets of the path tools, never a `command` target.
+    /// One harness per length keeps every loop bound concrete: `read_file` is 9 bytes,
+    /// `write_file` is 10, and no shorter name is a path tool.
     #[kani::proof]
     #[kani::unwind(14)]
-    fn is_path_tool_accepts_only_read_file_and_write_file() {
+    fn is_path_tool_accepts_only_read_file_at_nine_bytes() {
+        let bytes: [u8; 9] = kani::any();
+        kani::assume(bytes.iter().all(|&byte| matches!(byte, b'a'..=b'z' | b'_')));
+        let text = bounded_text(&bytes, 9);
+
+        kani::assert(
+            is_path_tool(text) == (text == "read_file"),
+            "only read_file and write_file are path tools",
+        );
+    }
+
+    #[kani::proof]
+    #[kani::unwind(14)]
+    fn is_path_tool_accepts_only_write_file_at_ten_bytes() {
         let bytes: [u8; 10] = kani::any();
+        kani::assume(bytes.iter().all(|&byte| matches!(byte, b'a'..=b'z' | b'_')));
+        let text = bounded_text(&bytes, 10);
+
+        kani::assert(
+            is_path_tool(text) == (text == "write_file"),
+            "only read_file and write_file are path tools",
+        );
+    }
+
+    #[kani::proof]
+    #[kani::unwind(14)]
+    fn is_path_tool_rejects_every_shorter_tool_name() {
+        let bytes: [u8; 8] = kani::any();
         let len: u8 = kani::any();
-        kani::assume(len <= 10);
+        kani::assume(len <= 8);
         kani::assume(bytes.iter().all(|&byte| matches!(byte, b'a'..=b'z' | b'_')));
         let text = bounded_text(&bytes, len);
 
         kani::assert(
-            is_path_tool(text) == (text == "read_file" || text == "write_file"),
+            !is_path_tool(text),
             "only read_file and write_file are path tools",
         );
     }

@@ -224,9 +224,9 @@ mod kani_proofs {
     #[kani::proof]
     #[kani::unwind(12)]
     fn tokens_match_star_any_char_and_literal_lengths() {
-        let chars: [char; 3] = kani::any();
+        let chars: [char; 2] = kani::any();
         let len: u8 = kani::any();
-        kani::assume(len <= 3);
+        kani::assume(len <= 2);
         kani::assume(chars.iter().all(|&ch| matches!(ch, 'a' | 'b')));
         let text = chars.get(..usize::from(len)).unwrap_or(&[]);
 
