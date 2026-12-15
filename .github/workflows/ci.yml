@@ -76,7 +76,7 @@ jobs:
           # --harness-timeout (unstable in Kani 0.68) bounds each harness at 120s, so a
           # single slow proof fails this step with its terse per-harness log intact
           # instead of reaching the job timeout and losing the logs to cancellation.
-          args: "--jobs=4 --output-format=terse --enable-unstable --harness-timeout 120s"
+          args: "--jobs=4 --output-format=terse -Z unstable-options --harness-timeout 120s"
 
   rust-audit:
     runs-on: ubuntu-latest
