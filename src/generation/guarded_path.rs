@@ -351,3 +351,131 @@ impl GuardedEntry {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(kani)]
+mod kani_proofs {
+    use super::*;
+
+    fn bounded_text(bytes: &[u8], len: u8) -> &str {
+        match core::str::from_utf8(bytes.get(..usize::from(len)).unwrap_or(&[])) {
+            Ok(text) => text,
+            Err(_) => "",
+        }
+    }
+
+    fn byte_at(text: &str, index: usize) -> Option<u8> {
+        text.as_bytes().get(index).copied()
+    }
+
+    /// The drive-prefix spec in bytes: an ASCII letter, a colon, then a separator.
+    fn drive_prefix_bytes(text: &str) -> bool {
+        byte_at(text, 0).is_some_and(|byte| byte.is_ascii_alphabetic())
+            && byte_at(text, 1) == Some(b':')
+            && matches!(byte_at(text, 2), Some(b'/') | Some(b'\\'))
+    }
+
+    /// Only `write`, `read`, `none` and `deny` parse, each to its access, and a later access
+    /// variant is stricter than every earlier one. Four bytes hold `read`/`none`/`deny` and
+    /// five hold `write` — the only lengths that can parse, since string matching checks
+    /// the length before any byte.
+    #[kani::proof]
+    #[kani::unwind(10)]
+    fn access_parse_accepts_only_the_codex_access_names_at_four_bytes() {
+        let bytes: [u8; 4] = kani::any();
+        kani::assume(
+            bytes
+                .iter()
+                .all(|&byte| matches!(byte, b'a' | b'd' | b'e' | b'n' | b'o' | b'r' | b'y')),
+        );
+        let text = bounded_text(&bytes, 4);
+        let expected = match text {
+            "read" => Some(Access::Read),
+            "none" | "deny" => Some(Access::Deny),
+            _ => None,
+        };
+
+        kani::assert(
+            Access::parse(text) == expected,
+            "only the Codex access names parse, each to its access",
+        );
+        kani::assert(
+            Access::Write < Access::Read && Access::Read < Access::Deny,
+            "a later access variant is stricter than every earlier one",
+        );
+    }
+
+    #[kani::proof]
+    #[kani::unwind(10)]
+    fn access_parse_accepts_only_the_codex_access_names_at_five_bytes() {
+        let bytes: [u8; 5] = kani::any();
+        kani::assume(bytes.iter().all(|&byte| {
+            matches!(
+                byte,
+                b'a' | b'd' | b'e' | b'i' | b'n' | b'o' | b'r' | b't' | b'w' | b'y'
+            )
+        }));
+        let text = bounded_text(&bytes, 5);
+        let expected = match text {
+            "write" => Some(Access::Write),
+            _ => None,
+        };
+
+        kani::assert(
+            Access::parse(text) == expected,
+            "only the Codex access names parse, each to its access",
+        );
+        kani::assert(
+            Access::Write < Access::Read && Access::Read < Access::Deny,
+            "a later access variant is stricter than every earlier one",
+        );
+    }
+
+    #[kani::proof]
+    #[kani::unwind(10)]
+    fn has_drive_prefix_matches_a_drive_letter_colon_and_separator() {
+        let bytes: [u8; 4] = kani::any();
+        let len: u8 = kani::any();
+        kani::assume(len <= 4);
+        kani::assume(
+            bytes
+                .iter()
+                .all(|&byte| matches!(byte, b'C' | b'a' | b'1' | b':' | b'/' | b'\\')),
+        );
+        let text = bounded_text(&bytes, len);
+
+        kani::assert(
+            has_drive_prefix(text) == drive_prefix_bytes(text),
+            "a drive prefix is a letter, a colon and a separator",
+        );
+    }
+
+    /// An absolute key starts with `/` or `~`, is a drive path, or is a UNC path; a UNC prefix
+    /// is two separators, any mix only on a Windows host.
+    #[kani::proof]
+    #[kani::unwind(10)]
+    fn is_absolute_key_on_matches_slash_tilde_drive_and_unc_keys() {
+        let bytes: [u8; 4] = kani::any();
+        let len: u8 = kani::any();
+        let on_windows: bool = kani::any();
+        kani::assume(len <= 4);
+        kani::assume(
+            bytes
+                .iter()
+                .all(|&byte| matches!(byte, b'/' | b'\\' | b'~' | b'C' | b':' | b'a')),
+        );
+        let text = bounded_text(&bytes, len);
+        let separator = |index: usize| matches!(byte_at(text, index), Some(b'/') | Some(b'\\'));
+        let unc = if on_windows {
+            separator(0) && separator(1)
+        } else {
+            byte_at(text, 0) == Some(b'\\') && byte_at(text, 1) == Some(b'\\')
+        };
+        let expected =
+            matches!(byte_at(text, 0), Some(b'/') | Some(b'~')) || unc || drive_prefix_bytes(text);
+
+        kani::assert(
+            is_absolute_key_on(text, on_windows) == expected,
+            "an absolute key is a slash, tilde, drive or UNC key",
+        );
+    }
+}

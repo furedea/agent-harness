@@ -10,6 +10,9 @@ mod antigravity;
 #[cfg(test)]
 mod property_tests;
 
+#[cfg(kani)]
+mod kani_proofs;
+
 pub(crate) use antigravity::{
     antigravity_allow_permissions, antigravity_ask_permissions, antigravity_deny_permissions,
 };

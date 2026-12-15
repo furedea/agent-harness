@@ -214,3 +214,42 @@ fn lower(ch: char) -> char {
 fn upper(ch: char) -> char {
     ch.to_uppercase().next().unwrap_or(ch)
 }
+
+#[cfg(kani)]
+mod kani_proofs {
+    use super::*;
+
+    /// Within one segment, no tokens match only empty text, `*` matches any text, `?` matches
+    /// exactly one character, and a literal token matches only itself. The selector bits
+    /// pick each character (`a` or `b`) without a symbolic `char`; the length stays symbolic
+    /// over the empty, one-character, and two-character classes.
+    #[kani::proof]
+    #[kani::unwind(8)]
+    fn tokens_match_star_any_char_and_literal_lengths() {
+        let selector: u8 = kani::any();
+        let len: u8 = kani::any();
+        kani::assume(selector < 4 && len <= 2);
+        let first = if selector & 1 == 0 { 'a' } else { 'b' };
+        let second = if selector & 2 == 0 { 'a' } else { 'b' };
+        let chars = [first, second];
+        let text = chars.get(..usize::from(len)).unwrap_or(&[]);
+
+        kani::assert(
+            tokens_match(false, &[], text) == text.is_empty(),
+            "empty tokens match only empty text",
+        );
+        kani::assert(
+            tokens_match(false, &[Token::Star], text),
+            "a star matches any text in its segment",
+        );
+        kani::assert(
+            tokens_match(false, &[Token::AnyChar], text) == (text.len() == 1),
+            "an any-char token matches exactly one character",
+        );
+        kani::assert(
+            tokens_match(false, &[Token::Char('a')], text)
+                == (text.len() == 1 && text.first() == Some(&'a')),
+            "a literal token matches only itself",
+        );
+    }
+}
