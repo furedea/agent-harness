@@ -220,14 +220,18 @@ mod kani_proofs {
     use super::*;
 
     /// Within one segment, no tokens match only empty text, `*` matches any text, `?` matches
-    /// exactly one character, and a literal token matches only itself.
+    /// exactly one character, and a literal token matches only itself. The selector bits
+    /// pick each character (`a` or `b`) without a symbolic `char`; the length stays symbolic
+    /// over the empty, one-character, and two-character classes.
     #[kani::proof]
-    #[kani::unwind(12)]
+    #[kani::unwind(8)]
     fn tokens_match_star_any_char_and_literal_lengths() {
-        let chars: [char; 2] = kani::any();
+        let selector: u8 = kani::any();
         let len: u8 = kani::any();
-        kani::assume(len <= 2);
-        kani::assume(chars.iter().all(|&ch| matches!(ch, 'a' | 'b')));
+        kani::assume(selector < 4 && len <= 2);
+        let first = if selector & 1 == 0 { 'a' } else { 'b' };
+        let second = if selector & 2 == 0 { 'a' } else { 'b' };
+        let chars = [first, second];
         let text = chars.get(..usize::from(len)).unwrap_or(&[]);
 
         kani::assert(

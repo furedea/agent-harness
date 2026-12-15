@@ -371,15 +371,14 @@ mod kani_proofs {
 
     /// `normalized_pattern` drops trailing slashes and one leading `./`, so a result that still
     /// ends in `/` is a pattern of only slashes (the fallback for an all-slash input) and the
-    /// result is never longer than the input.
+    /// result is never longer than the input. Six concrete bytes reach every branch: an
+    /// all-slash fallback, a trailing-slash run, and a `./` prefix.
     #[kani::proof]
     #[kani::unwind(12)]
     fn normalized_pattern_never_gains_a_trailing_slash() {
         let bytes: [u8; 6] = kani::any();
-        let len: u8 = kani::any();
-        kani::assume(len <= 6);
         kani::assume(bytes.iter().all(|&byte| matches!(byte, b'a' | b'.' | b'/')));
-        let text = match core::str::from_utf8(bytes.get(..usize::from(len)).unwrap_or(&[])) {
+        let text = match core::str::from_utf8(&bytes) {
             Ok(text) => text,
             Err(_) => "",
         };

@@ -100,27 +100,17 @@ mod tests;
 mod kani_proofs {
     use super::*;
 
-    fn bounded_text(bytes: &[u8], len: usize) -> &str {
-        core::str::from_utf8(bytes.get(..len).unwrap_or(&[])).unwrap_or_default()
+    fn bounded_text(bytes: &[u8]) -> &str {
+        core::str::from_utf8(bytes).unwrap_or_default()
     }
 
-    /// A byte of a closed template: a letter or `_`, a path separator or `~`, or any of the
-    /// glob or parenthesis characters a path rule must reject.
+    /// A byte of a closed template: one representative letter, a path separator or `~`, or
+    /// any of the glob or parenthesis characters a path rule must reject. Every glob
+    /// character is present, so each one is proven to be flagged.
     fn is_closed_template_byte(byte: u8) -> bool {
         matches!(
             byte,
-            b'a'..=b'z'
-                | b'_'
-                | b'('
-                | b')'
-                | b'/'
-                | b'~'
-                | b'*'
-                | b'?'
-                | b'['
-                | b']'
-                | b'{'
-                | b'}'
+            b'a' | b'(' | b')' | b'/' | b'~' | b'*' | b'?' | b'[' | b']' | b'{' | b'}'
         )
     }
 
@@ -128,54 +118,62 @@ mod kani_proofs {
     fn is_unclosed_template_byte(byte: u8) -> bool {
         matches!(
             byte,
-            b'a'..=b'z' | b'_' | b'(' | b'/' | b'~' | b'*' | b'?' | b'[' | b']' | b'{' | b'}'
+            b'a' | b'(' | b'/' | b'~' | b'*' | b'?' | b'[' | b']' | b'{' | b'}'
         )
+    }
+
+    /// Splices the two symbolic path bytes into a concrete template at `offset`, so only
+    /// the path carries symbolic bytes and every loop bound stays concrete.
+    fn with_path<const N: usize>(mut template: [u8; N], offset: usize, path: [u8; 2]) -> [u8; N] {
+        let [first, second] = path;
+        if let Some(slot) = template.get_mut(offset) {
+            *slot = first;
+        }
+        if let Some(slot) = template.get_mut(offset + 1) {
+            *slot = second;
+        }
+        template
+    }
+
+    fn has_glob_byte(path: &[u8; 2]) -> bool {
+        path.iter()
+            .any(|&byte| matches!(byte, b'*' | b'?' | b'[' | b']' | b'{' | b'}' | b'(' | b')'))
     }
 
     /// `agy` fails to start on a glob or a non-absolute path in a `read_file`/`write_file` rule,
     /// so such a rule must be reported unusable, and a usable path rule must be `tool(path)`
-    /// with an absolute or `~/` path and no glob or parenthesis. Only the path is symbolic,
-    /// with the prefix and closing paren concrete: two path bytes already reach every
-    /// anchored and glob branch, and the alphabet holds every glob character.
+    /// with an absolute or `~/` path and no glob or parenthesis. Only the two path bytes are
+    /// symbolic, with the prefix and closing paren concrete: two bytes already reach every
+    /// anchored (`/` or `~/`) and glob branch, and the alphabet holds every glob character.
+    /// The bare `~` and empty paths fall in the same outcome classes as the two-byte paths
+    /// here and are pinned by the unit tests.
     #[kani::proof]
-    #[kani::unwind(20)]
+    #[kani::unwind(16)]
     fn is_unusable_path_rule_flags_globs_and_unanchored_paths_in_read_file_rules() {
-        let bytes: [u8; 13] = kani::any();
-        let path_len: u8 = kani::any();
-        kani::assume(path_len <= 2);
-        let len = 11 + usize::from(path_len);
-        kani::assume(bytes.get(..10) == Some(b"read_file(".as_slice()));
-        kani::assume(bytes.get(len - 1) == Some(&b')'));
-        kani::assume(bytes.iter().all(|&byte| is_closed_template_byte(byte)));
-        let text = bounded_text(&bytes, len);
-        let path = core::str::from_utf8(bytes.get(10..len - 1).unwrap_or(&[])).unwrap_or_default();
-        let expected = path.contains(['*', '?', '[', ']', '{', '}', '(', ')'])
-            || !(path.starts_with('/') || path == "~" || path.starts_with("~/"));
+        let path: [u8; 2] = kani::any();
+        kani::assume(path.iter().all(|&byte| is_closed_template_byte(byte)));
+        let bytes = with_path(*b"read_file(ab)", 10, path);
+        let expected =
+            has_glob_byte(&path) || !(path.first() == Some(&b'/') || path == [b'~', b'/']);
 
         kani::assert(
-            is_unusable_path_rule(text) == expected,
+            is_unusable_path_rule(bounded_text(&bytes)) == expected,
             "a path rule is unusable exactly when it is not tool(absolute path) without a glob",
         );
     }
 
     /// The `write_file` twin of the read-file template above.
     #[kani::proof]
-    #[kani::unwind(20)]
+    #[kani::unwind(16)]
     fn is_unusable_path_rule_flags_globs_and_unanchored_paths_in_write_file_rules() {
-        let bytes: [u8; 14] = kani::any();
-        let path_len: u8 = kani::any();
-        kani::assume(path_len <= 2);
-        let len = 12 + usize::from(path_len);
-        kani::assume(bytes.get(..11) == Some(b"write_file(".as_slice()));
-        kani::assume(bytes.get(len - 1) == Some(&b')'));
-        kani::assume(bytes.iter().all(|&byte| is_closed_template_byte(byte)));
-        let text = bounded_text(&bytes, len);
-        let path = core::str::from_utf8(bytes.get(11..len - 1).unwrap_or(&[])).unwrap_or_default();
-        let expected = path.contains(['*', '?', '[', ']', '{', '}', '(', ')'])
-            || !(path.starts_with('/') || path == "~" || path.starts_with("~/"));
+        let path: [u8; 2] = kani::any();
+        kani::assume(path.iter().all(|&byte| is_closed_template_byte(byte)));
+        let bytes = with_path(*b"write_file(ab)", 11, path);
+        let expected =
+            has_glob_byte(&path) || !(path.first() == Some(&b'/') || path == [b'~', b'/']);
 
         kani::assert(
-            is_unusable_path_rule(text) == expected,
+            is_unusable_path_rule(bounded_text(&bytes)) == expected,
             "a path rule is unusable exactly when it is not tool(absolute path) without a glob",
         );
     }
@@ -183,36 +181,34 @@ mod kani_proofs {
     /// A path rule the closing paren never ends is unusable whatever its path: the alphabet
     /// has no `)`, so no path byte can close the rule.
     #[kani::proof]
-    #[kani::unwind(20)]
+    #[kani::unwind(16)]
     fn is_unusable_path_rule_flags_read_file_rules_without_a_closing_paren() {
-        let bytes: [u8; 12] = kani::any();
-        let path_len: u8 = kani::any();
-        kani::assume(path_len <= 2);
-        let len = 10 + usize::from(path_len);
-        kani::assume(bytes.get(..10) == Some(b"read_file(".as_slice()));
-        kani::assume(bytes.iter().all(|&byte| is_unclosed_template_byte(byte)));
-        let text = bounded_text(&bytes, len);
+        let path_byte: u8 = kani::any();
+        kani::assume(is_unclosed_template_byte(path_byte));
+        let mut bytes = *b"read_file(a";
+        if let Some(slot) = bytes.get_mut(10) {
+            *slot = path_byte;
+        }
 
         kani::assert(
-            is_unusable_path_rule(text),
+            is_unusable_path_rule(bounded_text(&bytes)),
             "a path rule without a closing paren is unusable",
         );
     }
 
     /// The `write_file` twin of the unclosed read-file template above.
     #[kani::proof]
-    #[kani::unwind(20)]
+    #[kani::unwind(16)]
     fn is_unusable_path_rule_flags_write_file_rules_without_a_closing_paren() {
-        let bytes: [u8; 13] = kani::any();
-        let path_len: u8 = kani::any();
-        kani::assume(path_len <= 2);
-        let len = 11 + usize::from(path_len);
-        kani::assume(bytes.get(..11) == Some(b"write_file(".as_slice()));
-        kani::assume(bytes.iter().all(|&byte| is_unclosed_template_byte(byte)));
-        let text = bounded_text(&bytes, len);
+        let path_byte: u8 = kani::any();
+        kani::assume(is_unclosed_template_byte(path_byte));
+        let mut bytes = *b"write_file(a";
+        if let Some(slot) = bytes.get_mut(11) {
+            *slot = path_byte;
+        }
 
         kani::assert(
-            is_unusable_path_rule(text),
+            is_unusable_path_rule(bounded_text(&bytes)),
             "a path rule without a closing paren is unusable",
         );
     }

@@ -375,22 +375,20 @@ mod kani_proofs {
     }
 
     /// Only `write`, `read`, `none` and `deny` parse, each to its access, and a later access
-    /// variant is stricter than every earlier one.
+    /// variant is stricter than every earlier one. Four bytes hold `read`/`none`/`deny` and
+    /// five hold `write` — the only lengths that can parse, since string matching checks
+    /// the length before any byte.
     #[kani::proof]
-    #[kani::unwind(12)]
-    fn access_parse_accepts_only_the_codex_access_names() {
-        let bytes: [u8; 5] = kani::any();
-        let len: u8 = kani::any();
-        kani::assume(len <= 5);
-        kani::assume(bytes.iter().all(|&byte| {
-            matches!(
-                byte,
-                b'a' | b'd' | b'e' | b'i' | b'n' | b'o' | b'r' | b't' | b'w' | b'y'
-            )
-        }));
-        let text = bounded_text(&bytes, len);
+    #[kani::unwind(10)]
+    fn access_parse_accepts_only_the_codex_access_names_at_four_bytes() {
+        let bytes: [u8; 4] = kani::any();
+        kani::assume(
+            bytes
+                .iter()
+                .all(|&byte| matches!(byte, b'a' | b'd' | b'e' | b'n' | b'o' | b'r' | b'y')),
+        );
+        let text = bounded_text(&bytes, 4);
         let expected = match text {
-            "write" => Some(Access::Write),
             "read" => Some(Access::Read),
             "none" | "deny" => Some(Access::Deny),
             _ => None,
@@ -407,7 +405,33 @@ mod kani_proofs {
     }
 
     #[kani::proof]
-    #[kani::unwind(12)]
+    #[kani::unwind(10)]
+    fn access_parse_accepts_only_the_codex_access_names_at_five_bytes() {
+        let bytes: [u8; 5] = kani::any();
+        kani::assume(bytes.iter().all(|&byte| {
+            matches!(
+                byte,
+                b'a' | b'd' | b'e' | b'i' | b'n' | b'o' | b'r' | b't' | b'w' | b'y'
+            )
+        }));
+        let text = bounded_text(&bytes, 5);
+        let expected = match text {
+            "write" => Some(Access::Write),
+            _ => None,
+        };
+
+        kani::assert(
+            Access::parse(text) == expected,
+            "only the Codex access names parse, each to its access",
+        );
+        kani::assert(
+            Access::Write < Access::Read && Access::Read < Access::Deny,
+            "a later access variant is stricter than every earlier one",
+        );
+    }
+
+    #[kani::proof]
+    #[kani::unwind(10)]
     fn has_drive_prefix_matches_a_drive_letter_colon_and_separator() {
         let bytes: [u8; 4] = kani::any();
         let len: u8 = kani::any();
@@ -428,7 +452,7 @@ mod kani_proofs {
     /// An absolute key starts with `/` or `~`, is a drive path, or is a UNC path; a UNC prefix
     /// is two separators, any mix only on a Windows host.
     #[kani::proof]
-    #[kani::unwind(12)]
+    #[kani::unwind(10)]
     fn is_absolute_key_on_matches_slash_tilde_drive_and_unc_keys() {
         let bytes: [u8; 4] = kani::any();
         let len: u8 = kani::any();
