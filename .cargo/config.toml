@@ -1,0 +1,3 @@
+[alias]
+# Pure tests only: the unit tests in `src/`. `cargo test` runs these plus the stateful tests in `tests/`.
+test-pure = "test --lib --bins"
