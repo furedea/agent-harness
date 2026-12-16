@@ -11,14 +11,8 @@ use toml_edit::{Array, DocumentMut, Item, TableLike};
 
 use crate::provider::ownership::ConfigFormat;
 
-/// Which side of a sync a document is parsed for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Role {
-    /// The rendered config, which must say something.
-    Generated,
-    /// The user's config, where an empty YAML file is an empty mapping.
-    Installed,
-}
+mod role;
+pub(crate) use self::role::Role;
 
 /// A parsed config whose top level is a mapping.
 pub(crate) trait ConfigTree: Sized {
@@ -76,10 +70,10 @@ impl Json {
     }
 
     pub(crate) fn from_value(value: JsonValue) -> Result<Self> {
-        match value {
-            JsonValue::Object(_) => Ok(Self(value)),
-            _ => bail!("the root must be a JSON object"),
-        }
+        value
+            .is_object()
+            .then_some(Self(value))
+            .context("the root must be a JSON object")
     }
 }
 
@@ -234,7 +228,12 @@ impl ConfigTree for Yaml {
         match serde_norway::from_str(text).context("invalid YAML")? {
             YamlValue::Mapping(mapping) => Ok(Self(mapping)),
             YamlValue::Null if role == Role::Installed => Ok(Self::blank()),
-            _ => bail!("the root must be a YAML mapping"),
+            YamlValue::Null
+            | YamlValue::Bool(_)
+            | YamlValue::Number(_)
+            | YamlValue::String(_)
+            | YamlValue::Sequence(_)
+            | YamlValue::Tagged(_) => bail!("the root must be a YAML mapping"),
         }
     }
 

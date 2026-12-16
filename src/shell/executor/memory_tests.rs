@@ -142,7 +142,10 @@ impl FileSystem for MemoryFileSystem {
                         .strip_prefix(operation.target())
                         .map(|relative| (staged.join(relative), content)),
                 ),
-                _ => None,
+                FileOp::CopyFile { .. }
+                | FileOp::CopyTree { .. }
+                | FileOp::ReplaceTree { .. }
+                | FileOp::RemoveFile { .. } => None,
             })
             .collect::<Result<Vec<_>, _>>()?;
         write_all(self, &writes);

@@ -29,6 +29,7 @@ pedantic = { level = "warn", priority = -1 }
 allow_attributes_without_reason = "warn"
 cognitive_complexity = "warn"
 excessive_nesting = "warn"
+wildcard_enum_match_arm = "warn"
 dbg_macro = "deny"
 todo = "deny"
 unimplemented = "deny"

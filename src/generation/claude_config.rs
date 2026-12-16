@@ -76,7 +76,9 @@ fn object_entry<'a>(
 fn object_mut<'a>(value: &'a mut Value, name: &str) -> Result<&'a mut Map<String, Value>> {
     match value {
         Value::Object(object) => Ok(object),
-        _ => bail!("{name} must be a JSON object"),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Array(_) => {
+            bail!("{name} must be a JSON object")
+        }
     }
 }
 

@@ -239,7 +239,7 @@ impl CommandRelocation<'_> {
                 .iter_mut()
                 .try_for_each(|item| self.replace_command_paths(item)),
             Value::Object(object) => self.replace_object_command_paths(object),
-            _ => Ok(()),
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => Ok(()),
         }
     }
 
@@ -282,7 +282,9 @@ fn ensure_unused_names(target: &Map<String, Value>, generated: &Map<String, Valu
 fn string_mut(value: &mut Value) -> Option<&mut String> {
     match value {
         Value::String(string) => Some(string),
-        _ => None,
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_) | Value::Object(_) => {
+            None
+        }
     }
 }
 

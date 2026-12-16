@@ -106,7 +106,7 @@ fn relocate_commands(value: &mut Value, runtime_root: &RuntimeRoot) {
     match value {
         Value::Array(items) => relocate_each(items.iter_mut(), runtime_root),
         Value::Object(object) => relocate_object_commands(object, runtime_root),
-        _ => {}
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
     }
 }
 
