@@ -173,7 +173,11 @@ mod tests {
     fn permissions_object(value: Value) -> Map<String, Value> {
         match value {
             Value::Object(object) => object,
-            _ => panic!("permissions fixture must be a JSON object"),
+            Value::Null
+            | Value::Bool(_)
+            | Value::Number(_)
+            | Value::String(_)
+            | Value::Array(_) => panic!("permissions fixture must be a JSON object"),
         }
     }
 }

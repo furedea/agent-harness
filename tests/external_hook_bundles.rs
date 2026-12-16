@@ -364,7 +364,7 @@ fn collect_commands(value: &Value, commands: &mut Vec<String>) {
             .iter()
             .for_each(|item| collect_commands(item, commands)),
         Value::Object(object) => collect_object_commands(object, commands),
-        _ => {}
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => (),
     }
 }
 

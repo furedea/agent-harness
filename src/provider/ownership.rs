@@ -154,7 +154,10 @@ impl Ownership {
     fn key_scope(&self) -> Option<KeyScope> {
         match self {
             Self::Keys { scope, .. } => Some(*scope),
-            _ => None,
+            Self::Entries { .. }
+            | Self::ListUnion { .. }
+            | Self::MappingEntries { .. }
+            | Self::TrackedKeys { .. } => None,
         }
     }
 }

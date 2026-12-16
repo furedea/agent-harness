@@ -237,13 +237,14 @@ impl GuardedEntry {
     pub(crate) fn new(path: GuardedPath, access: Access) -> Option<Self> {
         match access {
             Access::Deny => Some(Self::Deny(path)),
-            _ => Self::looser(path.without_trailing_double_star(), access),
+            Access::Write | Access::Read => Self::looser(path, access),
         }
     }
 
     /// Codex reads a trailing `/**` on a looser entry as the whole subtree, so the entry is the
     /// directory itself, which covers what is below it just the same.
     fn looser(path: GuardedPath, access: Access) -> Option<Self> {
+        let path = path.without_trailing_double_star();
         path.is_concrete().then_some(Self::Looser { path, access })
     }
 

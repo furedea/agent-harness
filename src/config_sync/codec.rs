@@ -78,7 +78,11 @@ impl Json {
     pub(crate) fn from_value(value: JsonValue) -> Result<Self> {
         match value {
             JsonValue::Object(_) => Ok(Self(value)),
-            _ => bail!("the root must be a JSON object"),
+            JsonValue::Null
+            | JsonValue::Bool(_)
+            | JsonValue::Number(_)
+            | JsonValue::String(_)
+            | JsonValue::Array(_) => bail!("the root must be a JSON object"),
         }
     }
 }
@@ -234,7 +238,12 @@ impl ConfigTree for Yaml {
         match serde_norway::from_str(text).context("invalid YAML")? {
             YamlValue::Mapping(mapping) => Ok(Self(mapping)),
             YamlValue::Null if role == Role::Installed => Ok(Self::blank()),
-            _ => bail!("the root must be a YAML mapping"),
+            YamlValue::Null
+            | YamlValue::Bool(_)
+            | YamlValue::Number(_)
+            | YamlValue::String(_)
+            | YamlValue::Sequence(_)
+            | YamlValue::Tagged(_) => bail!("the root must be a YAML mapping"),
         }
     }
 

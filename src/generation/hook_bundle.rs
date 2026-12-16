@@ -215,7 +215,7 @@ impl CommandNormalization<'_> {
                 .iter_mut()
                 .for_each(|item| self.normalize_commands(item)),
             Value::Object(object) => self.normalize_object_commands(object),
-            _ => (),
+            Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => (),
         }
     }
 
