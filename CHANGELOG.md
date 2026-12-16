@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.4](https://github.com/furedea/agent-harness/compare/agent-harness-v0.10.3...agent-harness-v0.10.4) (2026-12-16)
+
+
+### Bug Fixes
+
+* **tests:** make test temp directory names unique ([#286](https://github.com/furedea/agent-harness/issues/286)) ([aa6e869](https://github.com/furedea/agent-harness/commit/aa6e8695a5e2610bd2147954139d492bbdeec90e))
+
 ## [0.10.3](https://github.com/furedea/agent-harness/compare/agent-harness-v0.10.2...agent-harness-v0.10.3) (2026-12-09)
 
 
