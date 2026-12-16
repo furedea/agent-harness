@@ -10,9 +10,12 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, ensure};
+
+static NEXT_ROOT: AtomicU64 = AtomicU64::new(0);
 
 #[test]
 fn complete_source_install_matches_every_golden_file_and_byte() -> Result<()> {
@@ -98,8 +101,9 @@ struct TemporaryPrefix(PathBuf);
 impl TemporaryPrefix {
     fn create() -> Result<Self> {
         let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+        let sequence = NEXT_ROOT.fetch_add(1, Ordering::Relaxed);
         let path = std::env::temp_dir().join(format!(
-            "agent-harness-golden-{}-{nonce}",
+            "agent-harness-golden-{}-{nonce}-{sequence}",
             std::process::id(),
         ));
         std::fs::create_dir(&path)?;

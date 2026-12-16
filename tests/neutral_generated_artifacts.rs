@@ -9,10 +9,13 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::Value;
 use toml_edit::DocumentMut;
+
+static NEXT_ROOT: AtomicU64 = AtomicU64::new(0);
 
 #[path = "neutral-generated-artifacts/config_sync.rs"]
 mod config_sync;
@@ -341,8 +344,9 @@ fn test_root(name: &str) -> PathBuf {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
+    let sequence = NEXT_ROOT.fetch_add(1, Ordering::Relaxed);
     let root = std::env::temp_dir().join(format!(
-        "agent-harness-generator-{name}-{}-{nanos}",
+        "agent-harness-generator-{name}-{}-{nanos}-{sequence}",
         std::process::id(),
     ));
     std::fs::create_dir_all(&root).unwrap();
