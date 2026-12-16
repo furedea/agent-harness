@@ -6,7 +6,7 @@ homepage = "https://github.com/furedea/agent-harness"
 license = "MIT"
 readme = "README.md"
 repository = "https://github.com/furedea/agent-harness"
-description = "Shared AI agent harness installer for Codex and Claude Code"
+description = "A Nix-native, composable agent harness that renders hooks, skills, permissions, and safety policies across coding agents"
 
 [dependencies]
 anyhow = "=1.0.105"

@@ -9,7 +9,7 @@
 
 `agent-harness` is a Nix-native composition layer for hooks, skills, agent instructions, command
 permissions, and provider settings. Define one environment, then render the native files expected
-by Claude Code, Codex, Devin, Hermes Agent, pi, and DeepSeek Harness (dsh).
+across coding agents.
 
 The packaged default stays deliberately small. Personal or team behavior lives in a complete
 source tree beside the rest of its configuration and can compose local or Nix-built skills and
