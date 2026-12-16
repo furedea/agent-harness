@@ -162,7 +162,6 @@ fn validate_policy(policy: &SecretPathPolicy) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use std::path::{Path, PathBuf};
-    use std::time::{SystemTime, UNIX_EPOCH};
 
     use super::*;
     use crate::layout::SourceLayout;
@@ -277,8 +276,7 @@ mod tests {
     }
 
     fn test_root(name: &str) -> Result<PathBuf> {
-        let nanos = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-        let root = std::env::temp_dir().join(format!("agent-harness-{name}-{nanos}"));
+        let root = crate::unique_temp_dir(&format!("agent-harness-{name}"));
         crate::shell::fixtures::create_dir_all(&root)?;
         Ok(root)
     }

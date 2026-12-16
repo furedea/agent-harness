@@ -2,7 +2,6 @@ use crate::provider::spec::{ProviderId, SyncedFile};
 use crate::shell::fixtures::regular_files;
 use crate::shell::sync::{SyncPaths, SyncedConfig, sync};
 use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::*;
 
@@ -240,8 +239,7 @@ fn generate_skills_writes_final_directory_output() -> Result<()> {
 }
 
 fn test_root(name: &str) -> Result<PathBuf> {
-    let nanos = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-    let root = std::env::temp_dir().join(format!("agent-harness-{name}-{nanos}"));
+    let root = crate::unique_temp_dir(&format!("agent-harness-{name}"));
     crate::shell::fixtures::create_dir_all(&root)?;
     Ok(root)
 }

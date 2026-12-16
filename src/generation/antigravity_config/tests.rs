@@ -1,5 +1,4 @@
 use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{Value, json};
 
@@ -10,8 +9,7 @@ use crate::layout::SourceLayout;
 use crate::shell::fixtures::{create_dir_all, load_source, remove_dir_all, write};
 
 fn test_root(name: &str) -> Result<PathBuf> {
-    let nanos = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-    let root = std::env::temp_dir().join(format!("agent-harness-antigravity-{name}-{nanos}"));
+    let root = crate::unique_temp_dir(&format!("agent-harness-antigravity-{name}"));
     create_dir_all(&root)?;
     Ok(root)
 }

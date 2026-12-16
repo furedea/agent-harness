@@ -52,13 +52,7 @@ fn installed_source_dirs_include_nix_style_prefix_layout() {
 }
 
 fn flat_source_root(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!(
-        "agent-harness-flat-source-{name}-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |duration| duration.as_nanos()),
-    ))
+    crate::unique_temp_dir(&format!("agent-harness-flat-source-{name}"))
 }
 
 fn write_flat_source(root: &Path, manifest: &str) {

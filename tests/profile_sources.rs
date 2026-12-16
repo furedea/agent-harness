@@ -9,6 +9,9 @@
 
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static NEXT_ROOT: AtomicU64 = AtomicU64::new(0);
 
 #[test]
 fn repository_source_defaults_to_minimal_profile() {
@@ -29,7 +32,11 @@ fn automatically_discovered_source_rejects_an_unsupported_manifest_version() {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let root = std::env::temp_dir().join(format!("agent-harness-discovered-source-{nanos}"));
+    let sequence = NEXT_ROOT.fetch_add(1, Ordering::Relaxed);
+    let root = std::env::temp_dir().join(format!(
+        "agent-harness-discovered-source-{}-{nanos}-{sequence}",
+        std::process::id()
+    ));
     copy_source(&repo_root().join("profiles/minimal"), &root);
     std::fs::write(
         root.join("manifest.json"),

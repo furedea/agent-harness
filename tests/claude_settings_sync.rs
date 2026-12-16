@@ -9,9 +9,12 @@
 
 use std::path::Path;
 use std::process::Command;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::Value;
+
+static NEXT_ROOT: AtomicU64 = AtomicU64::new(0);
 
 #[test]
 fn claude_settings_sync_expands_excluded_command_home_paths() {
@@ -19,8 +22,9 @@ fn claude_settings_sync_expands_excluded_command_home_paths() {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
+    let sequence = NEXT_ROOT.fetch_add(1, Ordering::Relaxed);
     let root = std::env::temp_dir().join(format!(
-        "agent-harness-claude-sync-{}-{nanos}",
+        "agent-harness-claude-sync-{}-{nanos}-{sequence}",
         std::process::id()
     ));
     std::fs::create_dir_all(&root).unwrap();

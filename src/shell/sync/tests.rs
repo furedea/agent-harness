@@ -9,7 +9,6 @@
 )]
 
 use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::Result;
 use serde_json::Value;
@@ -24,8 +23,7 @@ pub(super) struct Sandbox {
 
 impl Sandbox {
     pub(super) fn new(name: &str) -> Result<Self> {
-        let nanos = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-        let root = std::env::temp_dir().join(format!("agent-harness-sync-{name}-{nanos}"));
+        let root = crate::unique_temp_dir(&format!("agent-harness-sync-{name}"));
         create_dir_all(&root)?;
         Ok(Self { root })
     }
