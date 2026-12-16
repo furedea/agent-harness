@@ -8,5 +8,7 @@ hooks = [
   { id = "treefmt", name = "treefmt", entry = "treefmt --fail-on-change --no-cache", language = "system", pass_filenames = false, always_run = true, stages = ["pre-commit"] },
   # clippy needs the crate's dependencies, so it runs here and in CI instead of in treefmt.
   { id = "clippy", name = "clippy", entry = "cargo clippy --all-targets -- -D warnings", language = "system", pass_filenames = false, always_run = true, stages = ["pre-commit"] },
+  # Pure tests only: the stateful tests in tests/ run in CI with `cargo test`.
+  { id = "test-pure", name = "test-pure", entry = "cargo test-pure", language = "system", pass_filenames = false, always_run = true, stages = ["pre-commit"] },
   { id = "commitlint", name = "commitlint", entry = "commitlint --edit", language = "system", stages = ["commit-msg"] },
 ]
