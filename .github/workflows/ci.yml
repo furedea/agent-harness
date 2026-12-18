@@ -78,7 +78,7 @@ jobs:
           # instead of reaching the job timeout and losing the logs to cancellation.
           args: "--jobs=4 --output-format=terse -Z unstable-options --harness-timeout 120s"
 
-  rust-audit:
+  audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -155,7 +155,7 @@ jobs:
       - static-checks
       - test
       - kani
-      - rust-audit
+      - audit
       - gha-audit
       - dependency-review
       - nix-check
