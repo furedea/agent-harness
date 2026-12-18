@@ -407,7 +407,7 @@ const DSH: ProviderSpec = ProviderSpec {
 };
 
 /// Rule kinds of `permissions` the harness writes. `agy` has no `edit_file(...)` kind.
-const ANTIGRAVITY_MANAGED_RULES: &[&str] = &["command(", "read_file(", "write_file("];
+const ANTIGRAVITY_MANAGED_RULES: &[&str] = &["command(", "read_file(", "write_file(", "mcp("];
 
 const ANTIGRAVITY: ProviderSpec = ProviderSpec {
     id: ProviderId::Antigravity,

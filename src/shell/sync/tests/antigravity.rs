@@ -14,7 +14,7 @@ fn antigravity_replaces_its_rule_kinds_and_keeps_every_other_setting_and_rule() 
             "enableTerminalSandbox": true,
             "permissions": {
                 "allow": ["read_file(/nix)", "command(git status)"],
-                "deny": ["write_file(~/.gemini/config)"]
+                "deny": ["write_file(~/.gemini/config)", "mcp(t3-code/pull_request_merge)"]
             }
         }),
     )?;
@@ -25,7 +25,7 @@ fn antigravity_replaces_its_rule_kinds_and_keeps_every_other_setting_and_rule() 
             "agentMode": "auto",
             "permissions": {
                 "allow": ["read_file(/old)", "mcp(github/get_issue)", "read_url(example.com)"],
-                "deny": ["write_file(/stale)", "execute_url(evil.example)"]
+                "deny": ["write_file(/stale)", "mcp(t3-code/delegate_task)", "execute_url(evil.example)"]
             }
         }),
     )?;
@@ -47,14 +47,14 @@ fn antigravity_replaces_its_rule_kinds_and_keeps_every_other_setting_and_rule() 
             "enableTerminalSandbox": true,
             "permissions": {
                 "allow": [
-                    "mcp(github/get_issue)",
                     "read_url(example.com)",
                     "read_file(/nix)",
                     "command(git status)"
                 ],
                 "deny": [
                     "execute_url(evil.example)",
-                    format!("write_file({home}/.gemini/config)")
+                    format!("write_file({home}/.gemini/config)"),
+                    "mcp(t3-code/pull_request_merge)"
                 ]
             }
         }),
