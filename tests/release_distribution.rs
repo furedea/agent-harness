@@ -61,7 +61,7 @@ fn release_workflow_calls_the_shared_workflows_on_the_draft_release_tag() {
     assert_eq!(package["force-tag-creation"].as_bool(), Some(true));
     for shared in ["release-pr.yml", "release-publish.yml"] {
         assert!(workflow.contains(&format!(
-            "furedea/reusable-workflows/.github/workflows/{shared}@1a18c887067769099a2ded00f0fe398c7bd371bc # v1.2.0"
+            "furedea/reusable-workflows/.github/workflows/{shared}@b0d7109771cf83622e179ca04f4fa905c4add5b9 # v4.1.0"
         )));
     }
     assert!(workflow.contains("ref: ${{ env.TAG_NAME }}"));

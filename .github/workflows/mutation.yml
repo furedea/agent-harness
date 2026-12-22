@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   mutation-full:
-    uses: furedea/reusable-workflows/.github/workflows/mutation-full.yml@7a0640c2f6ebee3b189bb4c5c4ec6a6b8aaa567a # v3.1.0
+    uses: furedea/reusable-workflows/.github/workflows/mutation-full.yml@b0d7109771cf83622e179ca04f4fa905c4add5b9 # v4.1.0
     permissions:
       contents: read
       issues: write
