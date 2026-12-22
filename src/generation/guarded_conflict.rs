@@ -189,3 +189,28 @@ fn entry_of(path: GuardedPath, item: &Item, site: Site<'_>) -> Option<Located> {
         entry,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn root_and_slash_tmp_special_keys_participate_in_conflict_detection() -> Result<()> {
+        let root_conflict: DocumentMut = concat!(
+            "[permissions.guarded.filesystem]\n",
+            "\":root\" = \"none\"\n",
+            "\"~/.ssh\" = \"read\"\n",
+        )
+        .parse()?;
+        assert!(check(&root_conflict, None, None).is_err());
+
+        let tmp_conflict: DocumentMut = concat!(
+            "[permissions.guarded.filesystem]\n",
+            "\":slash_tmp\" = \"none\"\n",
+            "\"/tmp/out\" = \"read\"\n",
+        )
+        .parse()?;
+        assert!(check(&tmp_conflict, None, None).is_err());
+        Ok(())
+    }
+}

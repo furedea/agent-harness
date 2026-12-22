@@ -1,4 +1,9 @@
 # cargo-mutants configuration: mutate the crate's own sources.
 examine_globs = ["src/**/*.rs"]
-# `main` only wires output to stdout, which unit tests do not observe.
-exclude_re = ["replace main -> .* with Ok\\(\\(\\)\\)"]
+exclude_re = [
+  # `main` only wires output to stdout, which unit tests do not observe.
+  "replace main -> .* with Ok\\(\\(\\)\\)",
+  # `cargo-mutants` scans `#[cfg(kani)] mod kani_proofs` even though `cargo test` never compiles
+  # or runs Kani proofs.
+  "kani_proofs::",
+]
