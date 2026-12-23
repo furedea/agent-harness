@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.5](https://github.com/furedea/agent-harness/compare/agent-harness-v0.10.4...agent-harness-v0.10.5) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** update rust crate toml_edit to v0.25.22 ([#298](https://github.com/furedea/agent-harness/issues/298)) ([775eff3](https://github.com/furedea/agent-harness/commit/775eff3d726fd8b111bb510d12cbbf8a28041e7a))
+
 ## [0.10.4](https://github.com/furedea/agent-harness/compare/agent-harness-v0.10.3...agent-harness-v0.10.4) (2026-12-16)
 
 
