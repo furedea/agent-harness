@@ -57,7 +57,8 @@ jobs:
         run: cargo test
 
   kani:
-    runs-on: ubuntu-latest
+    # Use Avrea 8 vCPU/16 GB for same-repo pull requests only; push to main and external forks run on ubuntu-latest.
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && 'avrea-ubuntu-latest-8-vcpu-16gb' || 'ubuntu-latest' }}
     # The per-harness timeout below fails the step (with logs) long before this cap;
     # the cap is only a backstop against a hung setup or build stage.
     timeout-minutes: 20
@@ -76,7 +77,7 @@ jobs:
           # --harness-timeout (unstable in Kani 0.68) bounds each harness at 120s, so a
           # single slow proof fails this step with its terse per-harness log intact
           # instead of reaching the job timeout and losing the logs to cancellation.
-          args: "--jobs=4 --output-format=terse -Z unstable-options --harness-timeout 120s"
+          args: "--jobs=${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && '8' || '4' }} --output-format=terse -Z unstable-options --harness-timeout 120s"
 
   audit:
     runs-on: ubuntu-latest
