@@ -269,3 +269,15 @@ fn replacing_a_directory_leaves_no_sibling_behind() -> Result<()> {
     std::fs::remove_dir_all(root)?;
     Ok(())
 }
+
+#[test]
+fn temporary_directory_is_removed_when_dropped() -> Result<()> {
+    let dir = TemporaryDirectory::create()?;
+    let path = dir.path().to_path_buf();
+    assert!(path.is_dir());
+
+    drop(dir);
+
+    assert!(!path.exists());
+    Ok(())
+}

@@ -262,3 +262,25 @@ fn manifest_op(output: &Path) -> Result<FileOp> {
         &serde_json::json!({"version": BUNDLE_VERSION}),
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hook_bundle_spec_validation_rejects_bad_version_installers_and_replacements() {
+        let invalid = [
+            r#"{"version":2,"installers":[{"executable":"/bin/true"}]}"#,
+            r#"{"version":1,"installers":[]}"#,
+            r#"{"version":1,"installers":[{"executable":"relative/bin"}]}"#,
+            r#"{"version":1,"installers":[{"executable":"/bin/true"}],"command_replacements":[{"from":"","to":"x"}]}"#,
+            r#"{"version":1,"installers":[{"executable":"/bin/true"}],"command_replacements":[{"from":"x","to":""}]}"#,
+        ];
+
+        assert!(
+            invalid
+                .iter()
+                .all(|spec| HookBundleSpec::parse(Path::new("spec.json"), spec).is_err())
+        );
+    }
+}
