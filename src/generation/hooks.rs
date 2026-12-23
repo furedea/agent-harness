@@ -321,3 +321,35 @@ fn hook_command<'a>(event: &str, hook: &'a Map<String, Value>) -> Result<&'a str
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod rank_tests {
+    use super::hook_event_rank;
+
+    #[test]
+    fn hook_event_rank_orders_all_lifecycle_events_before_unknown_events() {
+        let ordered = [
+            "SessionStart",
+            "UserPromptSubmit",
+            "PreToolUse",
+            "PostToolUse",
+            "PermissionDenied",
+            "Notification",
+            "SubagentStop",
+            "Stop",
+            "PreCompact",
+            "PostCompaction",
+            "SessionEnd",
+            "CustomEvent",
+        ];
+        assert!(
+            ordered
+                .windows(2)
+                .all(|pair| hook_event_rank(pair[0]) < hook_event_rank(pair[1]))
+        );
+        assert_eq!(
+            hook_event_rank("SubagentStop"),
+            hook_event_rank("PermissionRequest")
+        );
+    }
+}

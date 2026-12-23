@@ -371,3 +371,35 @@ fn tree_asset(file: PathBuf, source: &Path, target_root: &Path) -> Result<HookAs
         target,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hook_bundle_name_accepts_lowercase_digits_and_hyphens_only() {
+        let valid = ["alpha", "bundle-1", "a0-b9"];
+        let invalid = ["", "Upper", "with_underscore", "a/b", "has space"];
+
+        assert!(
+            valid.iter().all(
+                |&name| HookBundleName::parse(name).is_ok_and(|parsed| parsed.as_str() == name)
+            )
+        );
+        assert!(
+            invalid
+                .iter()
+                .all(|&name| HookBundleName::parse(name).is_err())
+        );
+    }
+
+    #[test]
+    fn external_hook_bundle_reports_its_parsed_name() {
+        let bundle = ExternalHookBundle {
+            name: HookBundleName::parse("sample-1").unwrap(),
+            source: PathBuf::from("/opt/bundle"),
+        };
+
+        assert_eq!(bundle.name(), "sample-1");
+    }
+}

@@ -376,3 +376,22 @@ fn every_accepted_unc_spelling_is_an_absolute_key() {
     assert!(is_absolute_key_on("\\\\host\\share", false));
     assert!(!is_absolute_key_on("\\/host/share", false));
 }
+
+#[test]
+fn a_non_root_absolute_path_does_not_cover_home_entries() -> Result<()> {
+    assert!(!GuardedPath::absolute("/etc")?.covers(&GuardedPath::absolute("~/etc")?, None));
+    Ok(())
+}
+
+#[test]
+fn workspace_rewrites_preserve_windows_case_insensitivity_in_both_directions() -> Result<()> {
+    let workspace = GuardedPath::absolute_on("/Work/Proj", true)?;
+    let ws_secrets = GuardedPath::workspace_on(None, false).join("Secrets")?;
+    let abs_secret = GuardedPath::absolute_on("/work/proj/secrets/key", false)?;
+    assert!(ws_secrets.covers(&abs_secret, Some(&workspace)));
+
+    let abs_deny = GuardedPath::absolute_on("/work/proj/Secrets", false)?;
+    let ws_file = GuardedPath::workspace_on(None, false).join("secrets/key")?;
+    assert!(abs_deny.covers(&ws_file, Some(&workspace)));
+    Ok(())
+}

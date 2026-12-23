@@ -171,3 +171,37 @@ fn a_document_remembers_its_format() {
         assert_eq!(ConfigDocument::blank(format).format(), format);
     }
 }
+
+#[test]
+fn yaml_config_tree_round_trips_text_values() {
+    let text = Yaml::from_text("hello".to_owned());
+
+    assert_eq!(Yaml::text(&text).as_deref(), Some("hello"));
+    assert_eq!(Yaml::text(&YamlValue::Bool(true)), None);
+}
+
+#[test]
+fn toml_config_tree_round_trips_entries_sequences_text_and_equality() {
+    let tree = toml("first = \"a\"\nsecond = [\"x\", \"y\"]\n");
+    let keys: Vec<_> = tree.entries().into_iter().map(|(key, _)| key).collect();
+    assert_eq!(keys, ["first", "second"]);
+
+    let text = Toml::from_text("hello".to_owned());
+    assert_eq!(Toml::text(&text).as_deref(), Some("hello"));
+    assert_eq!(Toml::text(&toml_edit::value(42)), None);
+
+    let seq = Toml::from_sequence(vec![
+        Toml::from_text("one".to_owned()),
+        Toml::from_text("two".to_owned()),
+    ]);
+    let items: Vec<_> = Toml::sequence(&seq)
+        .unwrap()
+        .iter()
+        .map(|item| Toml::text(item).unwrap())
+        .collect();
+    assert_eq!(items, ["one", "two"]);
+    assert!(Toml::sequence(&text).is_none());
+
+    assert!(Toml::same(&text, &Toml::from_text("hello".to_owned())));
+    assert!(!Toml::same(&text, &Toml::from_text("world".to_owned())));
+}

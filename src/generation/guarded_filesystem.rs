@@ -179,6 +179,27 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn duplicate_secret_path_rules_in_the_same_scope_are_emitted_once() -> Result<()> {
+        let root = test_root("duplicate_secret_path_rules_are_emitted_once")?;
+        write_minimal_source(&root)?;
+        write_file(
+            &root.join("hooks/rules/secret_path_policy.json"),
+            r#"{"version":1,"rules":[
+{"pattern":"~/.ssh/**","access":["read"]},
+{"pattern":"~/.ssh/**","access":["read","write"]},
+{"pattern":"**/secrets/**","access":["read"]}
+]}"#,
+        )?;
+
+        let content = codex_config_fragment(&load_source(&root)?)?;
+
+        assert_eq!(content.matches("\"~/.ssh/**\" = \"none\"").count(), 1);
+        assert_eq!(content.matches("\"**/secrets/**\" = \"none\"").count(), 1);
+        crate::shell::fixtures::remove_dir_all(root)?;
+        Ok(())
+    }
+
     fn test_root(name: &str) -> Result<PathBuf> {
         let root = crate::unique_temp_dir(&format!("agent-harness-{name}"));
         crate::shell::fixtures::create_dir_all(&root)?;
