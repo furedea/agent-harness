@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Nix
-        uses: furedea/reusable-workflows/.github/actions/nix-setup@b0d7109771cf83622e179ca04f4fa905c4add5b9 # v4.1.0
+        uses: furedea/reusable-workflows/.github/actions/nix-setup@1b76cbe64f875c99b985cadc0b5845e0865d90b9 # v5.0.0
 
       - name: Install conformance tools
         run: |

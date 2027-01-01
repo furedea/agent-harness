@@ -29,7 +29,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Nix
-        uses: furedea/reusable-workflows/.github/actions/nix-setup@b0d7109771cf83622e179ca04f4fa905c4add5b9 # v4.1.0
+        uses: furedea/reusable-workflows/.github/actions/nix-setup@1b76cbe64f875c99b985cadc0b5845e0865d90b9 # v5.0.0
 
       - name: Run clippy
         run: cargo clippy --all-targets -- -D warnings
@@ -49,7 +49,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Nix
-        uses: furedea/reusable-workflows/.github/actions/nix-setup@b0d7109771cf83622e179ca04f4fa905c4add5b9 # v4.1.0
+        uses: furedea/reusable-workflows/.github/actions/nix-setup@1b76cbe64f875c99b985cadc0b5845e0865d90b9 # v5.0.0
         with:
           save: false
 
@@ -91,7 +91,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Nix
-        uses: furedea/reusable-workflows/.github/actions/nix-setup@b0d7109771cf83622e179ca04f4fa905c4add5b9 # v4.1.0
+        uses: furedea/reusable-workflows/.github/actions/nix-setup@1b76cbe64f875c99b985cadc0b5845e0865d90b9 # v5.0.0
         with:
           save: false
 
@@ -99,23 +99,23 @@ jobs:
         run: cargo deny check
 
   gha-audit:
-    uses: furedea/reusable-workflows/.github/workflows/gha-audit.yml@b0d7109771cf83622e179ca04f4fa905c4add5b9 # v4.1.0
+    uses: furedea/reusable-workflows/.github/workflows/gha-audit.yml@1b76cbe64f875c99b985cadc0b5845e0865d90b9 # v5.0.0
     permissions:
       actions: read
       contents: read
 
   dependency-review:
-    uses: furedea/reusable-workflows/.github/workflows/dependency-review.yml@b0d7109771cf83622e179ca04f4fa905c4add5b9 # v4.1.0
+    uses: furedea/reusable-workflows/.github/workflows/dependency-review.yml@1b76cbe64f875c99b985cadc0b5845e0865d90b9 # v5.0.0
     permissions:
       contents: read
 
   nix-check:
-    uses: furedea/reusable-workflows/.github/workflows/nix-check.yml@b0d7109771cf83622e179ca04f4fa905c4add5b9 # v4.1.0
+    uses: furedea/reusable-workflows/.github/workflows/nix-check.yml@1b76cbe64f875c99b985cadc0b5845e0865d90b9 # v5.0.0
     permissions:
       contents: read
 
   claude-review:
-    uses: furedea/reusable-workflows/.github/workflows/claude-review.yml@b0d7109771cf83622e179ca04f4fa905c4add5b9 # v4.1.0
+    uses: furedea/reusable-workflows/.github/workflows/claude-review.yml@1b76cbe64f875c99b985cadc0b5845e0865d90b9 # v5.0.0
     permissions:
       contents: read
       pull-requests: write
@@ -123,20 +123,20 @@ jobs:
       claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
   codex-review:
-    uses: furedea/reusable-workflows/.github/workflows/codex-review.yml@b0d7109771cf83622e179ca04f4fa905c4add5b9 # v4.1.0
+    uses: furedea/reusable-workflows/.github/workflows/codex-review.yml@1b76cbe64f875c99b985cadc0b5845e0865d90b9 # v5.0.0
     permissions: {}
     secrets:
       codex_review_token: ${{ secrets.CODEX_REVIEW_TOKEN }}
 
   adr-lint:
-    uses: furedea/reusable-workflows/.github/workflows/adr-lint.yml@b0d7109771cf83622e179ca04f4fa905c4add5b9 # v4.1.0
+    uses: furedea/reusable-workflows/.github/workflows/adr-lint.yml@1b76cbe64f875c99b985cadc0b5845e0865d90b9 # v5.0.0
     permissions:
       contents: read
     with:
       madr-from: 31
 
   ast-grep:
-    uses: furedea/reusable-workflows/.github/workflows/ast-grep.yml@b0d7109771cf83622e179ca04f4fa905c4add5b9 # v4.1.0
+    uses: furedea/reusable-workflows/.github/workflows/ast-grep.yml@1b76cbe64f875c99b985cadc0b5845e0865d90b9 # v5.0.0
     permissions:
       contents: read
       pull-requests: read
